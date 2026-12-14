@@ -1,4 +1,6 @@
 export type ProjectImageFit = 'cover' | 'contain';
+/** Mockup frame used by the phone showcase. */
+export type ProjectDevice = 'browser' | 'phone';
 
 export interface ProjectData {
   id: string;
@@ -10,6 +12,9 @@ export interface ProjectData {
   /** Translation key for the primary call-to-action label. */
   liveLabelKey: string;
   imageFit: ProjectImageFit;
+  device: ProjectDevice;
+  /** Per-project glow colour for the phone showcase (lime stays the UI accent). */
+  accent: string;
   technologies: readonly string[];
   images: readonly string[];
   /** Dark gradient pair used when the screenshot is missing or still loading. */
@@ -23,6 +28,8 @@ export const PROJECTS: readonly ProjectData[] = [
     url: 'https://zinfurn.uz/',
     liveLabelKey: 'projects.view_live',
     imageFit: 'cover',
+    device: 'browser',
+    accent: '#FF8A5C',
     technologies: ['Next.js', 'Node.js', 'MongoDB', 'AI Chat', 'SEO'],
     images: ['/projects/zinfurn-1.jpg', '/projects/zinfurn-2.jpg', '/projects/zinfurn-3.jpg'],
     tint: ['#1c2a12', '#0a1017'],
@@ -33,6 +40,8 @@ export const PROJECTS: readonly ProjectData[] = [
     url: 'http://zuhorbooks.uz/',
     liveLabelKey: 'projects.view_live',
     imageFit: 'cover',
+    device: 'browser',
+    accent: '#2DE0C4',
     technologies: ['React', 'TypeScript', 'REST API', 'Responsive'],
     images: ['/projects/zuhorbooks-1.jpg', '/projects/zuhorbooks-2.jpg', '/projects/zuhorbooks-3.jpg'],
     tint: ['#0f2a2a', '#0a1017'],
@@ -43,6 +52,8 @@ export const PROJECTS: readonly ProjectData[] = [
     url: 'https://t.me/lifeos_uz_bot',
     liveLabelKey: 'projects.open_bot',
     imageFit: 'contain',
+    device: 'phone',
+    accent: '#4DA3FF',
     technologies: ['Next.js', 'NestJS', 'Python', 'Telegram', 'MongoDB'],
     images: ['/projects/lifeos-1.jpg', '/projects/lifeos-2.jpg', '/projects/lifeos-4.jpg'],
     tint: ['#1a2410', '#0b1118'],
@@ -53,6 +64,8 @@ export const PROJECTS: readonly ProjectData[] = [
     url: 'https://royalempire.uz/',
     liveLabelKey: 'projects.view_live',
     imageFit: 'cover',
+    device: 'browser',
+    accent: '#F2C14E',
     technologies: ['Next.js', 'TypeScript', 'GSAP', 'Three.js', 'i18next'],
     images: ['/projects/royalempire-1.jpg', '/projects/royalempire-2.jpg', '/projects/royalempire-3.jpg'],
     tint: ['#241a10', '#0a1017'],

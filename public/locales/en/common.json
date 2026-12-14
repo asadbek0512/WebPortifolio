@@ -88,7 +88,22 @@
     "scroll_hint": "Scroll to explore",
     "project_nav": "Go to project",
     "nav_label": "Project navigation",
-    "tech_label": "Technologies"
+    "tech_label": "Technologies",
+    "category": {
+      "zinfurn": "E-commerce · AI",
+      "zuhorbooks": "Web platform",
+      "lifeos": "Telegram Mini App",
+      "royalempire": "Studio site · 3D"
+    },
+    "details": "Details",
+    "close": "Close",
+    "next_shot": "Next screenshot",
+    "intro_sub": "Products I designed, built and shipped end to end.",
+    "outro_eyebrow": "Open source",
+    "outro_pre": "More work on",
+    "outro_accent": "GitHub.",
+    "outro_body": "Experiments, side projects and the code behind these builds live on my GitHub.",
+    "outro_cta": "Open GitHub"
   },
   "experience": {
     "title": "Experience",

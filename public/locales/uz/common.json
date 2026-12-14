@@ -88,7 +88,22 @@
     "scroll_hint": "Aylantiring",
     "project_nav": "Loyihaga o'tish",
     "nav_label": "Loyihalar navigatsiyasi",
-    "tech_label": "Texnologiyalar"
+    "tech_label": "Texnologiyalar",
+    "category": {
+      "zinfurn": "E-commerce · AI",
+      "zuhorbooks": "Veb platforma",
+      "lifeos": "Telegram Mini App",
+      "royalempire": "Studiya sayti · 3D"
+    },
+    "details": "Batafsil",
+    "close": "Yopish",
+    "next_shot": "Keyingi skrinshot",
+    "intro_sub": "Men dizayn qilgan, yaratgan va ishga tushirgan mahsulotlar.",
+    "outro_eyebrow": "Open source",
+    "outro_pre": "Ko'proq ishlar",
+    "outro_accent": "GitHub'da.",
+    "outro_body": "Tajribalar, yon loyihalar va shu ishlar ortidagi kod GitHub profilimda.",
+    "outro_cta": "GitHub'ni ochish"
   },
   "experience": {
     "title": "Tajriba",

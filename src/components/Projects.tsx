@@ -10,15 +10,16 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { haptic, HAPTIC_TAP_MS } from '@/lib/haptics';
 import { PROJECTS } from '@/data/projects';
-import type { ProjectData } from '@/data/projects';
 import { activeProjectIndex, progressForProject } from '@/lib/projectsTimeline';
+import type { ProjectView } from '@/lib/projectsShowcase';
 import type { SceneProject } from '@/components/ProjectsScene';
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
 
 const ProjectsScene = dynamic(() => import('@/components/ProjectsScene'), { ssr: false });
+/** Phone showcase: client-only and kept out of the first-load bundle. */
+const MobileProjects = dynamic(() => import('@/components/MobileProjects'), { ssr: false });
 
 const DESKTOP_QUERY = '(min-width: 768px)';
 const NEAR_VIEWPORT_MARGIN = '240px 0px 240px 0px';
@@ -39,13 +40,7 @@ const JUMP_DURATION_S = 1.1;
 const FOCUS_RING =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
-interface ProjectView extends ProjectData {
-  shortDesc: string;
-  fullDesc: string;
-  liveLabel: string;
-}
-
-type GalleryMode = 'pending' | 'pinned' | 'stack';
+type GalleryMode = 'pending' | 'phone' | 'pinned' | 'stack';
 
 const SCENE_PROJECTS: readonly SceneProject[] = PROJECTS.map((project) => ({
   id: project.id,
@@ -217,7 +212,8 @@ export default function Projects() {
 
   let mode: GalleryMode = 'pending';
   if (isDesktop !== null && prefersReducedMotion !== null) {
-    mode = isDesktop && !prefersReducedMotion && !webGlFailed ? 'pinned' : 'stack';
+    if (!isDesktop) mode = 'phone';
+    else mode = !prefersReducedMotion && !webGlFailed ? 'pinned' : 'stack';
   }
 
   const projects: ProjectView[] = PROJECTS.map((project) => ({
@@ -225,6 +221,7 @@ export default function Projects() {
     shortDesc: t(`projects.${project.id}.shortDesc`),
     fullDesc: t(`projects.${project.id}.fullDesc`),
     liveLabel: t(project.liveLabelKey),
+    category: t(`projects.category.${project.id}`),
   }));
 
   const handleUnavailable = useCallback(() => setWebGlFailed(true), []);
@@ -253,6 +250,7 @@ export default function Projects() {
           </ol>
         </>
       )}
+      {mode === 'phone' && <MobileProjects projects={projects} reduceMotion={Boolean(prefersReducedMotion)} />}
       {mode === 'pinned' && (
         <PinnedGallery projects={projects} labels={labels} onUnavailable={handleUnavailable} />
       )}
@@ -511,17 +509,10 @@ function PinnedGallery({ projects, labels, onUnavailable }: PinnedGalleryProps) 
   );
 }
 
-/* ───────────────────────── stack fallback (mobile / reduced motion / no WebGL) ───────────────────────── */
+/* ───────────────────────── stack fallback (desktop: reduced motion / no WebGL) ───────────────────────── */
 
-/** Cards narrower than the viewport so the next one peeks in and invites a swipe. */
-const RAIL_CARD_WIDTH = 'w-[72vw] max-w-[22rem]';
-const RAIL_PARALLAX_PERCENT = 12;
-const RAIL_IMAGE_SCALE = 1.16;
+const STACK_IMAGE_SCALE = 1.16;
 const CARD_VIEW_AMOUNT = 0.05;
-/** Cover-flow: farthest cards stop receding past this normalised distance from the rail centre. */
-const COVERFLOW_MAX_DEPTH = 1.4;
-const COVERFLOW_Z_BASE = 20;
-const COVERFLOW_Z_STEP = 6;
 
 interface ProjectsStackProps {
   projects: readonly ProjectView[];
@@ -529,78 +520,8 @@ interface ProjectsStackProps {
   reduceMotion: boolean;
 }
 
-/**
- * Phones: horizontal scroll-snap carousel (native momentum, real links, progress dots).
- * ≥768px (reduced-motion / no-WebGL desktop): the same cards as a two-column grid.
- */
+/** ≥768px without the pinned WebGL gallery: the cards as a two-column grid (phones use `MobileProjects`). */
 function ProjectsStack({ projects, labels, reduceMotion }: ProjectsStackProps) {
-  const railRef = useRef<HTMLOListElement>(null);
-  const frameRef = useRef(0);
-  const [active, setActive] = useState(0);
-
-  const syncRail = useCallback(() => {
-    const rail = railRef.current;
-    if (!rail || window.matchMedia(DESKTOP_QUERY).matches) return;
-    const railRect = rail.getBoundingClientRect();
-    const railCenter = railRect.left + railRect.width / 2;
-    let nearest = 0;
-    let nearestDistance = Number.POSITIVE_INFINITY;
-    Array.from(rail.children).forEach((child, index) => {
-      const rect = child.getBoundingClientRect();
-      const distance = rect.left + rect.width / 2 - railCenter;
-      if (!reduceMotion) {
-        const normalised = distance / railRect.width;
-        const element = child as HTMLElement;
-        element.style.setProperty('--p', normalised.toFixed(3));
-        element.style.setProperty('--a', Math.min(Math.abs(normalised), COVERFLOW_MAX_DEPTH).toFixed(3));
-        // nearer cards paint on top (no preserve-3d inside a scroll container)
-        element.style.zIndex = String(COVERFLOW_Z_BASE - Math.round(Math.abs(normalised) * COVERFLOW_Z_STEP));
-      }
-      if (Math.abs(distance) < nearestDistance) {
-        nearestDistance = Math.abs(distance);
-        nearest = index;
-      }
-    });
-    setActive(nearest);
-  }, [reduceMotion]);
-
-  // subtle tick when a new card snaps into the centre (skips the very first sync)
-  const lastActiveRef = useRef<number | null>(null);
-  useEffect(() => {
-    if (lastActiveRef.current !== null && lastActiveRef.current !== active) haptic(HAPTIC_TAP_MS);
-    lastActiveRef.current = active;
-  }, [active]);
-
-  useEffect(() => {
-    const rail = railRef.current;
-    if (!rail) return undefined;
-    const schedule = (): void => {
-      cancelAnimationFrame(frameRef.current);
-      frameRef.current = requestAnimationFrame(syncRail);
-    };
-    schedule();
-    rail.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    return () => {
-      cancelAnimationFrame(frameRef.current);
-      rail.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-    };
-  }, [syncRail]);
-
-  const goTo = useCallback(
-    (index: number) => {
-      const rail = railRef.current;
-      const card = rail?.children[index] as HTMLElement | undefined;
-      if (!rail || !card) return;
-      rail.scrollTo({
-        left: card.offsetLeft - (rail.clientWidth - card.offsetWidth) / 2,
-        behavior: reduceMotion ? 'auto' : 'smooth',
-      });
-    },
-    [reduceMotion],
-  );
-
   return (
     <div className="relative overflow-x-clip px-5 py-16 md:px-12 md:py-32">
       <div
@@ -616,10 +537,7 @@ function ProjectsStack({ projects, labels, reduceMotion }: ProjectsStackProps) {
         <div className="mb-10 md:mb-16">
           <SectionHeader eyebrow={labels.eyebrow} pre={labels.pre} accent={labels.accent} />
         </div>
-        <ol
-          ref={railRef}
-          className="swipe-rail coverflow-rail -mx-5 -mb-4 -mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-10 pt-4 md:mx-0 md:mb-0 md:mt-0 md:grid md:snap-none md:grid-cols-2 md:gap-8 md:overflow-visible md:px-0 md:pb-0 md:pt-0 md:[scroll-padding-inline:0]"
-        >
+        <ol className="grid grid-cols-1 gap-8 md:grid-cols-2">
           {projects.map((project, index) => (
             <StackCard
               key={project.id}
@@ -628,32 +546,9 @@ function ProjectsStack({ projects, labels, reduceMotion }: ProjectsStackProps) {
               total={projects.length}
               labels={labels}
               reduceMotion={reduceMotion}
-              isActive={index === active}
             />
           ))}
         </ol>
-
-        {/* progress dots: 44px tap targets, phones only */}
-        <div className="mt-1 flex items-center justify-center md:hidden" role="group" aria-label={labels.eyebrow}>
-          {projects.map((project, index) => (
-            <button
-              key={project.id}
-              type="button"
-              onClick={() => goTo(index)}
-              aria-label={project.title}
-              aria-current={index === active ? 'true' : undefined}
-              className={`flex h-11 w-11 items-center justify-center rounded-full ${FOCUS_RING}`}
-            >
-              <span
-                className={`block h-2 rounded-full transition-[width,background-color,box-shadow] duration-300 motion-reduce:transition-none ${
-                  index === active
-                    ? 'w-7 bg-accent shadow-[0_0_12px_rgba(198,255,61,0.7)]'
-                    : 'w-2 bg-white/25'
-                }`}
-              />
-            </button>
-          ))}
-        </div>
       </div>
     </div>
   );
@@ -665,10 +560,9 @@ interface StackCardProps {
   total: number;
   labels: GalleryLabels;
   reduceMotion: boolean;
-  isActive: boolean;
 }
 
-function StackCard({ project, index, total, labels, reduceMotion, isActive }: StackCardProps) {
+function StackCard({ project, index, total, labels, reduceMotion }: StackCardProps) {
   const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
@@ -689,11 +583,8 @@ function StackCard({ project, index, total, labels, reduceMotion, isActive }: St
   );
 
   return (
-    <motion.li {...motionProps} className={`relative flex snap-center snap-always md:snap-align-none ${RAIL_CARD_WIDTH} shrink-0 md:w-auto md:max-w-none`}>
-      <div
-        data-active={isActive}
-        className="coverflow-card glass-strong flex w-full flex-col overflow-hidden rounded-3xl transition-[box-shadow,border-color] duration-500 ease-out motion-reduce:transition-none max-md:data-[active=true]:border-accent/30 max-md:data-[active=true]:shadow-[0_24px_70px_-10px_rgba(198,255,61,0.42),0_10px_40px_rgba(0,0,0,0.5)]"
-      >
+    <motion.li {...motionProps} className="relative flex">
+      <div className="glass-strong flex w-full flex-col overflow-hidden rounded-3xl">
         <div
           className="relative aspect-[4/3] w-full overflow-hidden sm:aspect-[16/10]"
           style={{ background: `linear-gradient(135deg, ${project.tint[0]}, ${project.tint[1]})` }}
@@ -708,14 +599,7 @@ function StackCard({ project, index, total, labels, reduceMotion, isActive }: St
           ) : (
             <div
               className="absolute inset-0"
-              style={
-                reduceMotion
-                  ? undefined
-                  : {
-                      transform: `translate3d(calc(var(--p, 0) * -${RAIL_PARALLAX_PERCENT}%), 0, 0) scale(${RAIL_IMAGE_SCALE})`,
-                      willChange: 'transform',
-                    }
-              }
+              style={reduceMotion ? undefined : { transform: `scale(${STACK_IMAGE_SCALE})`, willChange: 'transform' }}
             >
               <Image
                 src={project.images[0]}

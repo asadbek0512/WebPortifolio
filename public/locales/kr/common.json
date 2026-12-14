@@ -88,7 +88,22 @@
     "scroll_hint": "스크롤하여 탐색",
     "project_nav": "프로젝트로 이동",
     "nav_label": "프로젝트 탐색",
-    "tech_label": "기술"
+    "tech_label": "기술",
+    "category": {
+      "zinfurn": "이커머스 · AI",
+      "zuhorbooks": "웹 플랫폼",
+      "lifeos": "텔레그램 미니 앱",
+      "royalempire": "스튜디오 사이트 · 3D"
+    },
+    "details": "자세히",
+    "close": "닫기",
+    "next_shot": "다음 스크린샷",
+    "intro_sub": "기획부터 디자인, 개발, 배포까지 직접 만든 프로덕트입니다.",
+    "outro_eyebrow": "오픈 소스",
+    "outro_pre": "더 많은 작업은",
+    "outro_accent": "GitHub에서.",
+    "outro_body": "실험적인 사이드 프로젝트와 이 작업들의 코드는 GitHub에서 확인할 수 있습니다.",
+    "outro_cta": "GitHub 열기"
   },
   "experience": {
     "title": "경력",

@@ -185,7 +185,7 @@ export function SocialDock() {
   const visible = pastHero && !contactInView && !footerInView && !typing;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex justify-center xl:inset-x-auto xl:bottom-0 xl:left-3 xl:top-0 xl:items-center">
+    <div className="social-dock pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex justify-center xl:inset-x-auto xl:bottom-0 xl:left-3 xl:top-0 xl:items-center">
       <nav
         aria-label={t('social.label')}
         className={`glass-strong flex items-center gap-1.5 rounded-full p-1.5 transition-[opacity,transform,visibility] duration-500 motion-reduce:transition-none xl:flex-col ${
