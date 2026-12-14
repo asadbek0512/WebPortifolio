@@ -12,7 +12,14 @@
     "title_last": "아다베크",
     "subtitle": "풀스택 개발자",
     "view_portfolio": "포트폴리오 보기",
-    "view_resume": "이력서 보기"
+    "view_resume": "이력서 보기",
+    "status": "새 프로젝트 가능",
+    "headline_pre": "웹을 만듭니다,",
+    "headline_accent": "아름답게.",
+    "tagline": "서울 기반 풀스택 개발자. Next.js, NestJS, Python으로 빠르고 세련된 제품을 만듭니다.",
+    "cta_primary": "연락하기",
+    "cta_secondary": "작업 보기",
+    "scroll": "스크롤"
   },
   "about": {
     "title": "소개",
@@ -22,13 +29,22 @@
       "projects": "완료된 프로젝트",
       "technologies": "기술",
       "satisfaction": "고객 만족도"
-    }
+    },
+    "eyebrow": "소개",
+    "headline_pre": "깔끔하고 빠르게,",
+    "headline_accent": "오래가도록.",
+    "photo_alt": "아사드벡 쿠사노프 프로필 사진",
+    "location": "서울, 대한민국"
   },
   "techstack": {
     "title": "기술 스택",
     "frontend": "프론트엔드",
     "backend": "백엔드",
-    "devops": "데브옵스"
+    "devops": "데브옵스",
+    "eyebrow": "기술",
+    "headline_pre": "모든 프로젝트를 움직이는",
+    "headline_accent": "기술 스택.",
+    "hint": "블록 위에 마우스를 올려보세요"
   },
   "projects": {
     "title": "선정된 작품",
@@ -51,7 +67,17 @@
     "royalempire": {
       "shortDesc": "3D 비주얼, GSAP 애니메이션, 다국어 지원을 갖춘 시네마틱 포트폴리오 사이트",
       "fullDesc": "Royal Empire Studio 웹사이트는 Next.js 14와 TypeScript를 기반으로 개발된 시네마틱 포트폴리오 사이트입니다. GSAP과 Framer Motion을 활용하여 부드럽고 역동적인 애니메이션 효과를 구현하였습니다. Three.js와 React Three Fiber를 통해 인터랙티브한 3D 시각 요소를 웹사이트에 적용하였습니다. Tailwind CSS로 다크 톤의 영화적인 디자인을 완성하였으며, 모든 기기에서 최적화된 반응형 레이아웃을 구현하였습니다. i18next를 적용하여 우즈베크어, 러시아어, 영어 3개 언어를 지원합니다. react-hook-form을 활용하여 클라이언트 문의 폼을 구현하였습니다."
-    }
+    },
+    "eyebrow": "작업",
+    "headline_pre": "선정된",
+    "headline_accent": "프로젝트.",
+    "view_live": "라이브 보기",
+    "open_bot": "봇 열기",
+    "source": "소스 코드",
+    "scroll_hint": "스크롤하여 탐색",
+    "project_nav": "프로젝트로 이동",
+    "nav_label": "프로젝트 탐색",
+    "tech_label": "기술"
   },
   "experience": {
     "title": "경력",

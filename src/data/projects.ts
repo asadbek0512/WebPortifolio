@@ -1,0 +1,60 @@
+export type ProjectImageFit = 'cover' | 'contain';
+
+export interface ProjectData {
+  id: string;
+  title: string;
+  /** Live site (or bot) URL. */
+  url: string;
+  /** Repository URL — rendered only when present. */
+  sourceUrl?: string;
+  /** Translation key for the primary call-to-action label. */
+  liveLabelKey: string;
+  imageFit: ProjectImageFit;
+  technologies: readonly string[];
+  images: readonly string[];
+  /** Dark gradient pair used when the screenshot is missing or still loading. */
+  tint: readonly [string, string];
+}
+
+export const PROJECTS: readonly ProjectData[] = [
+  {
+    id: 'zinfurn',
+    title: 'Zinfurn',
+    url: 'https://zinfurn.uz/',
+    liveLabelKey: 'projects.view_live',
+    imageFit: 'cover',
+    technologies: ['Next.js', 'Node.js', 'MongoDB', 'AI Chat', 'SEO'],
+    images: ['/projects/zinfurn-1.jpg', '/projects/zinfurn-2.jpg', '/projects/zinfurn-3.jpg'],
+    tint: ['#1c2a12', '#0a1017'],
+  },
+  {
+    id: 'zuhorbooks',
+    title: 'ZuhorBooks',
+    url: 'http://zuhorbooks.uz/',
+    liveLabelKey: 'projects.view_live',
+    imageFit: 'cover',
+    technologies: ['React', 'TypeScript', 'REST API', 'Responsive'],
+    images: ['/projects/zuhorbooks-1.jpg', '/projects/zuhorbooks-2.jpg', '/projects/zuhorbooks-3.jpg'],
+    tint: ['#0f2a2a', '#0a1017'],
+  },
+  {
+    id: 'lifeos',
+    title: 'LifeOS',
+    url: 'https://t.me/lifeos_uz_bot',
+    liveLabelKey: 'projects.open_bot',
+    imageFit: 'contain',
+    technologies: ['Next.js', 'NestJS', 'Python', 'Telegram', 'MongoDB'],
+    images: ['/projects/lifeos-1.jpg', '/projects/lifeos-2.jpg', '/projects/lifeos-4.jpg'],
+    tint: ['#1a2410', '#0b1118'],
+  },
+  {
+    id: 'royalempire',
+    title: 'Royal Empire Studio',
+    url: 'https://royalempire.uz/',
+    liveLabelKey: 'projects.view_live',
+    imageFit: 'cover',
+    technologies: ['Next.js', 'TypeScript', 'GSAP', 'Three.js', 'i18next'],
+    images: ['/projects/royalempire-1.jpg', '/projects/royalempire-2.jpg', '/projects/royalempire-3.jpg'],
+    tint: ['#241a10', '#0a1017'],
+  },
+];

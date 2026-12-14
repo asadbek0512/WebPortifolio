@@ -12,7 +12,14 @@
     "title_last": "Asadbek",
     "subtitle": "Full Stack Developer",
     "view_portfolio": "View Portfolio",
-    "view_resume": "View Resume"
+    "view_resume": "View Resume",
+    "status": "Available for new projects",
+    "headline_pre": "Building the web,",
+    "headline_accent": "beautifully.",
+    "tagline": "Full-stack developer in Seoul crafting fast, elegant products with Next.js, NestJS and Python.",
+    "cta_primary": "Let's talk",
+    "cta_secondary": "View work",
+    "scroll": "Scroll"
   },
   "about": {
     "title": "About Me",
@@ -22,13 +29,22 @@
       "projects": "Projects Completed",
       "technologies": "Technologies",
       "satisfaction": "Client Satisfaction"
-    }
+    },
+    "eyebrow": "About",
+    "headline_pre": "Clean, fast and built",
+    "headline_accent": "to last.",
+    "photo_alt": "Portrait of Asadbek Husanov",
+    "location": "Seoul, Korea"
   },
   "techstack": {
     "title": "Tech Stack",
     "frontend": "Frontend",
     "backend": "Backend",
-    "devops": "DevOps"
+    "devops": "DevOps",
+    "eyebrow": "Skills",
+    "headline_pre": "The stack behind",
+    "headline_accent": "every build.",
+    "hint": "Hover a block to explore"
   },
   "projects": {
     "title": "Selected Works",
@@ -51,7 +67,17 @@
     "royalempire": {
       "shortDesc": "Cinematic portfolio site with 3D visuals, GSAP animations, and multilingual support",
       "fullDesc": "Royal Empire Studio is a cinematic portfolio website built with Next.js 14 and TypeScript. Smooth and dynamic animation effects are implemented using GSAP and Framer Motion. Interactive 3D visual elements are applied through Three.js and React Three Fiber. A dark-toned cinematic design is achieved with Tailwind CSS with a responsive layout optimized for all devices. Supports Uzbek, Russian, and English via i18next, and includes a client inquiry form built with react-hook-form."
-    }
+    },
+    "eyebrow": "Work",
+    "headline_pre": "Selected",
+    "headline_accent": "projects.",
+    "view_live": "View live",
+    "open_bot": "Open bot",
+    "source": "Source",
+    "scroll_hint": "Scroll to explore",
+    "project_nav": "Go to project",
+    "nav_label": "Project navigation",
+    "tech_label": "Technologies"
   },
   "experience": {
     "title": "Experience",

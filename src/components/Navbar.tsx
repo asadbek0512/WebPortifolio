@@ -5,6 +5,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import Logo from '@/components/Logo';
+import { scrollToTarget } from '@/components/SmoothScroll';
+
+const HIDE_SCROLL_THRESHOLD_PX = 100;
+const SCROLLED_THRESHOLD_PX = 50;
 
 export default function Navbar() {
   const { t, locale, setLocale } = useLanguage();
@@ -25,9 +29,9 @@ export default function Navbar() {
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
-      setIsScrolled(currentScrollY > 50);
+      setIsScrolled(currentScrollY > SCROLLED_THRESHOLD_PX);
       
-      if (currentScrollY > lastScrollY && currentScrollY > 100) {
+      if (currentScrollY > lastScrollY && currentScrollY > HIDE_SCROLL_THRESHOLD_PX) {
         setIsVisible(false);
       } else {
         setIsVisible(true);
@@ -58,56 +62,56 @@ export default function Navbar() {
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault();
-    const element = document.querySelector(href);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
+    scrollToTarget(href);
     setIsMobileMenuOpen(false);
   };
 
   return (
     <>
       <motion.nav
-        className={`fixed top-0 left-0 right-0 z-[1000] transition-all duration-300 ${
-          isScrolled ? 'bg-background/95 backdrop-blur-md border-b border-white/5' : 'bg-transparent'
-        }`}
-        initial={{ y: 0 }}
-        animate={{ y: isVisible ? 0 : -100 }}
-        transition={{ duration: 0.3 }}
+        className="fixed inset-x-0 top-0 z-[1000] flex justify-center px-3 pt-4 md:pt-5"
+        initial={{ y: -80, opacity: 0 }}
+        animate={{ y: isVisible ? 0 : -100, opacity: 1 }}
+        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
       >
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            {/* Logo */}
-            <a href="#home">
-              <Logo size="sm" />
-            </a>
+        <div
+          className={`flex w-full max-w-4xl items-center justify-between rounded-full px-3 py-2 pl-5 transition-all duration-500 md:px-3 ${
+            isScrolled ? 'glass-strong' : 'glass'
+          }`}
+        >
+          {/* Logo */}
+          <a href="#home" onClick={(e) => handleNavClick(e, '#home')} aria-label="Home">
+            <Logo size="sm" />
+          </a>
 
-            {/* Desktop Links */}
-            <div className="hidden md:flex items-center gap-8">
-              {navLinks.map((link) => (
-                <a
-                  key={link.key}
-                  href={link.href}
-                  onClick={(e) => handleNavClick(e, link.href)}
-                  className="text-cream/80 hover:text-gold transition-colors duration-200 text-sm font-body"
-                >
-                  {link.label}
-                </a>
-              ))}
-              <LanguageSwitcher variant="small" />
+          {/* Desktop Links */}
+          <div className="hidden items-center gap-1 md:flex">
+            {navLinks.map((link) => (
               <a
-                href="#contact"
-                onClick={(e) => handleNavClick(e, '#contact')}
-                className="px-6 py-2.5 rounded-full bg-gold text-background font-body text-sm font-semibold hover:bg-gold-light transition-colors duration-200"
+                key={link.key}
+                href={link.href}
+                onClick={(e) => handleNavClick(e, link.href)}
+                className="rounded-full px-3.5 py-2 text-[13px] font-medium text-ink/70 transition-colors duration-200 hover:bg-white/5 hover:text-ink"
               >
-                {t('nav.contact')}
+                {link.label}
               </a>
+            ))}
+            <div className="mx-1.5">
+              <LanguageSwitcher variant="small" />
             </div>
+            <a
+              href="#contact"
+              onClick={(e) => handleNavClick(e, '#contact')}
+              className="rounded-full bg-accent px-5 py-2.5 text-[13px] font-semibold text-bg shadow-accent-glow transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
+            >
+              {t('nav.contact')}
+            </a>
+          </div>
 
             {/* Mobile Hamburger */}
             <div className="md:hidden relative" ref={menuRef}>
               <button
-                className="p-2 text-cream hover:text-gold transition-colors"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors hover:text-accent"
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                 aria-label="Toggle menu"
               >
@@ -124,7 +128,7 @@ export default function Navbar() {
               <AnimatePresence>
                 {isMobileMenuOpen && (
                   <motion.div
-                    className="absolute top-[60px] right-0 w-[220px] bg-[#111111] border border-[rgba(201,168,76,0.3)] rounded-[8px] py-2 shadow-[0_8px_32px_rgba(0,0,0,0.6)] z-[999]"
+                    className="glass-strong absolute right-0 top-[56px] z-[999] w-[230px] overflow-hidden rounded-2xl py-2"
                     initial={{ opacity: 0, y: -8, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -8, scale: 0.95 }}
@@ -135,9 +139,9 @@ export default function Navbar() {
                         key={link.key}
                         href={link.href}
                         onClick={(e) => handleNavClick(e, link.href)}
-                        className="block px-5 py-3 text-[13px] tracking-[2px] text-[#F5F0E8] hover:text-[#C9A84C] hover:bg-[rgba(201,168,76,0.05)] transition-colors"
+                        className="block px-5 py-3 text-[13px] tracking-[1.5px] text-ink/85 transition-colors hover:bg-white/5 hover:text-accent"
                         style={{
-                          borderBottom: index < navLinks.length - 1 ? '1px solid rgba(201,168,76,0.08)' : 'none',
+                          borderBottom: index < navLinks.length - 1 ? '1px solid rgba(255,255,255,0.07)' : 'none',
                         }}
                       >
                         {link.label}
@@ -146,15 +150,15 @@ export default function Navbar() {
                     <a
                       href="#contact"
                       onClick={(e) => handleNavClick(e, '#contact')}
-                      className="block px-5 py-3 text-[13px] tracking-[2px] text-[#C9A84C] hover:bg-[rgba(201,168,76,0.05)] transition-colors"
-                      style={{ borderBottom: '1px solid rgba(201,168,76,0.08)' }}
+                      className="block px-5 py-3 text-[13px] font-semibold tracking-[1.5px] text-accent transition-colors hover:bg-white/5"
+                      style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}
                     >
                       {t('nav.contact')}
                     </a>
                     
                     {/* Languages Section */}
                     <div className="px-5 py-3">
-                      <div className="text-[11px] tracking-[3px] text-[rgba(245,240,232,0.5)] uppercase mb-3">
+                      <div className="text-[11px] tracking-[3px] text-ink/50 uppercase mb-3">
                         Languages
                       </div>
                       <div className="flex gap-2">
@@ -171,8 +175,8 @@ export default function Navbar() {
                             }}
                             className={`flex-1 flex items-center justify-center px-3 py-2 rounded border transition-all ${
                               locale === lang.code
-                                ? 'border-[#C9A84C] bg-[rgba(201,168,76,0.1)]'
-                                : 'border-[rgba(201,168,76,0.3)] hover:border-[#C9A84C]'
+                                ? 'border-accent bg-accent/10'
+                                : 'border-white/15 hover:border-accent'
                             }`}
                           >
                             <span className="text-xl">{lang.flag}</span>
@@ -184,7 +188,6 @@ export default function Navbar() {
                 )}
               </AnimatePresence>
             </div>
-          </div>
         </div>
       </motion.nav>
     </>

@@ -1,259 +1,630 @@
 'use client';
 
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
+import { motion, useInView, useReducedMotion } from 'framer-motion';
+import type { Variants } from 'framer-motion';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { PROJECTS } from '@/data/projects';
+import type { ProjectData } from '@/data/projects';
+import { activeProjectIndex, progressForProject } from '@/lib/projectsTimeline';
+import type { SceneProject } from '@/components/ProjectsScene';
 
-const projects = [
-  {
-    id: 'zinfurn',
-    title: 'Zinfurn',
-    url: 'https://zinfurn.uz/',
-    imageFit: 'cover' as const,
-    technologies: ['Next.js', 'Node.js', 'MongoDB', 'AI Chat', 'SEO'],
-    images: [
-      '/projects/zinfurn-1.jpg',
-      '/projects/zinfurn-2.jpg',
-      '/projects/zinfurn-3.jpg',
-    ],
-    shortDesc: 'Premium furniture e-commerce platform with AI chat assistant',
-    fullDesc: 'Zinfurn is a premium furniture e-commerce platform built with Next.js and Node.js. Features include an AI-powered chat assistant that helps users find furniture by budget and style, advanced real-time filtering by category, material, and color, a community section for user reviews and discussions, agent listings, repair service booking, and a customer support system. The platform serves global clients with full SEO optimization and responsive design across all devices.',
+gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
+
+const ProjectsScene = dynamic(() => import('@/components/ProjectsScene'), { ssr: false });
+
+const DESKTOP_QUERY = '(min-width: 768px)';
+const NEAR_VIEWPORT_MARGIN = '240px 0px 240px 0px';
+const CANVAS_FADE_S = 1.2;
+const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
+const REVEAL_DURATION_S = 0.9;
+const STAGGER_S = 0.12;
+const PANEL_IN_S = 0.7;
+const PANEL_IN_DELAY_S = 0.12;
+const PANEL_OUT_S = 0.3;
+const PANEL_RISE_PX = 28;
+const CARD_RISE_PX = 36;
+const LINE_EXTRA_S = 0.2;
+/** Scroll length of the pinned section, in viewport heights per project-to-project gap. */
+const PIN_VH_PER_GAP = 1;
+const HINT_HIDE_PROGRESS = 0.02;
+const JUMP_DURATION_S = 1.1;
+const FOCUS_RING =
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+
+interface ProjectView extends ProjectData {
+  shortDesc: string;
+  fullDesc: string;
+  liveLabel: string;
+}
+
+type GalleryMode = 'pending' | 'pinned' | 'stack';
+
+const SCENE_PROJECTS: readonly SceneProject[] = PROJECTS.map((project) => ({
+  id: project.id,
+  title: project.title,
+  image: project.images[0],
+  fit: project.imageFit,
+  tint: project.tint,
+}));
+
+const padIndex = (index: number): string => String(index + 1).padStart(2, '0');
+
+/* ───────────────────────── shared bits ───────────────────────── */
+
+const headerVariants: Variants = {
+  hidden: { opacity: 0, y: 28, filter: 'blur(8px)' },
+  visible: {
+    opacity: 1,
+    y: 0,
+    filter: 'blur(0px)',
+    transition: { duration: REVEAL_DURATION_S, ease: EASE_OUT_EXPO },
   },
-  {
-    id: 'zuhorbooks',
-    title: 'ZuhorBooks',
-    url: 'http://zuhorbooks.uz/',
-    imageFit: 'cover' as const,
-    technologies: ['React', 'TypeScript', 'REST API', 'Responsive'],
-    images: [
-      '/projects/zuhorbooks-1.jpg',
-      '/projects/zuhorbooks-2.jpg',
-      '/projects/zuhorbooks-3.jpg',
-    ],
-    shortDesc: 'Online book platform with rich catalog and reader-focused UI',
-    fullDesc: 'ZuhorBooks is an online book platform built with React. It offers a rich catalog of books organized by genre and category, with a clean reader-focused UI. Users can browse books, view detailed descriptions, and explore curated collections. The platform features smooth navigation, responsive layout for all screen sizes, and optimized performance.',
+};
+
+const lineVariants: Variants = {
+  hidden: { y: '110%' },
+  visible: { y: '0%', transition: { duration: REVEAL_DURATION_S + LINE_EXTRA_S, ease: EASE_OUT_EXPO } },
+};
+
+const cardVariants: Variants = {
+  hidden: { opacity: 0, y: CARD_RISE_PX },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: REVEAL_DURATION_S, ease: EASE_OUT_EXPO },
   },
-  {
-    id: 'lifeos',
-    title: 'LifeOS',
-    url: 'https://t.me/lifeos_uz_bot',
-    imageFit: 'contain' as const,
-    technologies: ['Next.js', 'NestJS', 'Python', 'Telegram', 'MongoDB'],
-    images: [
-      '/projects/lifeos-1.jpg',
-      '/projects/lifeos-2.jpg',
-      '/projects/lifeos-4.jpg',
-    ],
-    shortDesc: 'Smart life management Telegram Mini App with tasks, habits, and prayer time tracking',
-    fullDesc: 'LifeOS is a smart life management platform that works as a Telegram Mini App. Users can register tasks and habits by section, check their daily completion rate, and systematically manage their lives. It starts via a Telegram bot and automatically fetches prayer times based on location. During onboarding, you set your name, language, and sections to get started right away. The platform supports 4 languages — Uzbek, Korean, Russian, and English — and offers both dark and light modes.',
+};
+
+const panelVariants: Variants = {
+  out: {
+    opacity: 0,
+    y: PANEL_RISE_PX,
+    transition: { duration: PANEL_OUT_S, ease: 'easeIn' },
   },
-  {
-    id: 'royalempire',
-    title: 'Royal Empire Studio',
-    url: 'https://royalempire.uz/',
-    imageFit: 'cover' as const,
-    technologies: ['Next.js', 'TypeScript', 'GSAP', 'Three.js', 'i18next'],
-    images: [
-      '/projects/royalempire-1.jpg',
-      '/projects/royalempire-2.jpg',
-      '/projects/royalempire-3.jpg',
-    ],
-    shortDesc: 'Cinematic portfolio site with 3D visuals, GSAP animations, and multilingual support',
-    fullDesc: 'Royal Empire Studio is a cinematic portfolio website built with Next.js 14 and TypeScript. Smooth and dynamic animation effects are implemented using GSAP and Framer Motion. Interactive 3D visual elements are applied through Three.js and React Three Fiber. A dark-toned cinematic design is achieved with Tailwind CSS with a responsive layout optimized for all devices. Supports Uzbek, Russian, and English via i18next, and includes a client inquiry form built with react-hook-form.',
+  in: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: PANEL_IN_S, delay: PANEL_IN_DELAY_S, ease: EASE_OUT_EXPO },
   },
-];
+};
+
+function ArrowIcon() {
+  return (
+    <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 17L17 7M9 7h8v8" />
+    </svg>
+  );
+}
+
+interface SectionHeaderProps {
+  eyebrow: string;
+  pre: string;
+  accent: string;
+  compact?: boolean;
+}
+
+function SectionHeader({ eyebrow, pre, accent, compact = false }: SectionHeaderProps) {
+  return (
+    <motion.div
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, margin: '-80px' }}
+      transition={{ staggerChildren: STAGGER_S }}
+    >
+      <motion.p
+        variants={headerVariants}
+        className="glass mb-5 inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-[12px] font-medium uppercase tracking-[0.28em] text-ink/75"
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_rgba(198,255,61,0.9)]" />
+        {eyebrow}
+      </motion.p>
+      <h2
+        className={`font-semibold leading-[1.02] tracking-[-0.035em] text-ink ${
+          compact ? 'text-[clamp(1.8rem,3.4vw,3rem)]' : 'text-[clamp(2.2rem,6vw,4.6rem)]'
+        }`}
+      >
+        <span className="block overflow-hidden pb-[0.1em]">
+          <motion.span className="block" variants={lineVariants}>
+            {pre}
+          </motion.span>
+        </span>
+        <span className="block overflow-hidden pb-[0.14em]">
+          <motion.span className="serif-accent text-gradient-accent block" variants={lineVariants}>
+            {accent}
+          </motion.span>
+        </span>
+      </h2>
+    </motion.div>
+  );
+}
+
+interface TechChipsProps {
+  technologies: readonly string[];
+  label: string;
+}
+
+function TechChips({ technologies, label }: TechChipsProps) {
+  return (
+    <ul aria-label={label} className="flex flex-wrap gap-2">
+      {technologies.map((tech) => (
+        <li
+          key={tech}
+          className="glass rounded-full px-3 py-1 text-[12px] font-medium tracking-wide text-ink/80"
+        >
+          {tech}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+interface ProjectLinksProps {
+  project: ProjectView;
+  sourceLabel: string;
+  onFocus?: () => void;
+  size: 'panel' | 'card';
+}
+
+function ProjectLinks({ project, sourceLabel, onFocus, size }: ProjectLinksProps) {
+  const sizing = size === 'card' ? 'min-h-12 px-6 text-[13px]' : 'min-h-11 px-5 text-[12px]';
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <a
+        href={project.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        onFocus={onFocus}
+        className={`group inline-flex items-center gap-2 rounded-full bg-accent font-semibold uppercase tracking-[0.14em] text-background transition-shadow duration-300 hover:shadow-accent-glow ${sizing} ${FOCUS_RING}`}
+      >
+        {project.liveLabel}
+        <span className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5">
+          <ArrowIcon />
+        </span>
+      </a>
+      {project.sourceUrl && (
+        <a
+          href={project.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onFocus={onFocus}
+          className={`glass inline-flex items-center gap-2 rounded-full font-semibold uppercase tracking-[0.14em] text-ink/85 transition-colors duration-300 hover:border-accent/60 hover:text-ink ${sizing} ${FOCUS_RING}`}
+        >
+          {sourceLabel}
+        </a>
+      )}
+    </div>
+  );
+}
+
+/* ───────────────────────── root ───────────────────────── */
 
 export default function Projects() {
   const { t } = useLanguage();
+  const prefersReducedMotion = useReducedMotion();
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const [webGlFailed, setWebGlFailed] = useState(false);
 
-  const translatedProjects = projects.map(project => ({
+  let mode: GalleryMode = 'pending';
+  if (isDesktop !== null && prefersReducedMotion !== null) {
+    mode = isDesktop && !prefersReducedMotion && !webGlFailed ? 'pinned' : 'stack';
+  }
+
+  const projects: ProjectView[] = PROJECTS.map((project) => ({
     ...project,
     shortDesc: t(`projects.${project.id}.shortDesc`),
     fullDesc: t(`projects.${project.id}.fullDesc`),
+    liveLabel: t(project.liveLabelKey),
   }));
-  return (
-    <section id="projects" className="py-20 md:py-32 relative">
-      <div className="container mx-auto px-4">
-        {/* Section Label */}
-        <motion.div
-          className="mb-16"
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-100px' }}
-          transition={{ duration: 0.6 }}
-        >
-          <div className="flex items-center justify-center gap-4 mb-4">
-            <div className="flex-1 h-px bg-gradient-to-r from-transparent via-gold/50 to-gold/20" />
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-heading font-bold text-cream text-center">
-              {t('projects.title')}
-            </h2>
-            <div className="flex-1 h-px bg-gradient-to-l from-transparent via-gold/50 to-gold/20" />
-          </div>
-        </motion.div>
 
-        {/* Projects Grid */}
-        <div className="grid md:grid-cols-2 gap-8">
-          {translatedProjects.map((project, index) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              index={index}
-              t={t}
-            />
-          ))}
-        </div>
-      </div>
+  const handleUnavailable = useCallback(() => setWebGlFailed(true), []);
+
+  const labels = {
+    eyebrow: t('projects.eyebrow'),
+    pre: t('projects.headline_pre'),
+    accent: t('projects.headline_accent'),
+    source: t('projects.source'),
+    techLabel: t('projects.tech_label'),
+  };
+
+  return (
+    <section id="projects" aria-label={t('projects.title')} className="relative font-sans">
+      {mode === 'pending' && (
+        <>
+          <div aria-hidden="true" className="min-h-screen" />
+          <ol className="sr-only">
+            {projects.map((project) => (
+              <li key={project.id}>
+                <h3>{project.title}</h3>
+                <p>{project.shortDesc}</p>
+                <a href={project.url}>{project.liveLabel}</a>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      {mode === 'pinned' && (
+        <PinnedGallery projects={projects} labels={labels} onUnavailable={handleUnavailable} />
+      )}
+      {mode === 'stack' && (
+        <ProjectsStack projects={projects} labels={labels} reduceMotion={Boolean(prefersReducedMotion)} />
+      )}
     </section>
   );
 }
 
-function ProjectCard({
-  project,
-  index,
-  t,
-}: {
-  project: typeof projects[0];
-  index: number;
-  t: (key: string) => string;
-}) {
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [failedImages, setFailedImages] = useState<Set<number>>(new Set());
+interface GalleryLabels {
+  eyebrow: string;
+  pre: string;
+  accent: string;
+  source: string;
+  techLabel: string;
+}
 
-  const handleImageError = (idx: number) => {
-    setFailedImages(prev => new Set(prev).add(idx));
-  };
+/* ───────────────────────── pinned 3D gallery (desktop) ───────────────────────── */
+
+interface PinnedGalleryProps {
+  projects: readonly ProjectView[];
+  labels: GalleryLabels;
+  onUnavailable: () => void;
+}
+
+function PinnedGallery({ projects, labels, onUnavailable }: PinnedGalleryProps) {
+  const { t } = useLanguage();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLSpanElement>(null);
+  const progressRef = useRef(0);
+  const triggerRef = useRef<ScrollTrigger | null>(null);
+  const activeRef = useRef(0);
+  const count = projects.length;
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [hintVisible, setHintVisible] = useState(true);
+  const [sceneReady, setSceneReady] = useState(false);
+  const [sceneRequested, setSceneRequested] = useState(false);
+
+  const nearViewport = useInView(stageRef, { margin: NEAR_VIEWPORT_MARGIN });
+  useEffect(() => {
+    if (nearViewport) setSceneRequested(true);
+  }, [nearViewport]);
+
+  // pin + progress; layout effect so the pin-spacer is reverted before React removes the DOM
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return undefined;
+    const gaps = Math.max(1, count - 1);
+
+    const sync = (self: ScrollTrigger): void => {
+      const progress = self.progress;
+      progressRef.current = progress;
+      if (barRef.current) barRef.current.style.transform = `scaleY(${progress})`;
+      const index = activeProjectIndex(progress, count);
+      activeRef.current = index;
+      setActiveIndex(index);
+      setHintVisible(progress < HINT_HIDE_PROGRESS);
+    };
+
+    const trigger = ScrollTrigger.create({
+      trigger: stage,
+      start: 'top top',
+      end: () => `+=${Math.round(window.innerHeight * gaps * PIN_VH_PER_GAP)}`,
+      pin: true,
+      pinSpacing: true,
+      anticipatePin: 1,
+      invalidateOnRefresh: true,
+      onUpdate: sync,
+      onRefresh: sync,
+    });
+    triggerRef.current = trigger;
+
+    return () => {
+      triggerRef.current = null;
+      gsap.killTweensOf(window);
+      trigger.kill(true); // revert pin styles + remove the pin-spacer
+      // sections below changed height: let every other trigger re-measure
+      requestAnimationFrame(() => ScrollTrigger.refresh());
+    };
+  }, [count]);
+
+  const getProgress = useCallback(() => progressRef.current, []);
+  const handleReady = useCallback(() => setSceneReady(true), []);
+
+  const goTo = useCallback(
+    (index: number) => {
+      const trigger = triggerRef.current;
+      if (!trigger) return;
+      const y = trigger.start + progressForProject(index, count) * (trigger.end - trigger.start);
+      gsap.to(window, {
+        scrollTo: { y, autoKill: true },
+        duration: JUMP_DURATION_S,
+        ease: 'power3.inOut',
+        overwrite: true,
+      });
+    },
+    [count],
+  );
+
+  // keyboard users tabbing into a hidden project's links bring that project into focus
+  const handleLinkFocus = useCallback(
+    (index: number) => {
+      if (index !== activeRef.current) goTo(index);
+    },
+    [goTo],
+  );
+
+  const total = padIndex(count - 1);
 
   return (
-    <motion.div
-      className="group relative bg-background rounded-2xl overflow-hidden border border-white/10"
-      initial={{ opacity: 0, y: 50 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-50px' }}
-      transition={{ duration: 0.6, delay: index * 0.2 }}
-      whileHover={{
-        y: -6,
-        boxShadow: '0 12px 32px rgba(201,168,76,0.08)',
-        borderColor: 'rgba(201,168,76,0.3)',
-        transition: { duration: 0.4, ease: 'easeOut' },
-      }}
-    >
-      {/* Image Slideshow */}
-      <div className="relative aspect-video overflow-hidden group/s slideshow">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentImageIndex}
-            className="absolute inset-0"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.5, ease: 'easeInOut' }}
-          >
-            {failedImages.has(currentImageIndex) ? (
-              <div className="w-full h-full flex flex-col items-center justify-center bg-white/5 gap-3">
-                <span className="text-gold/40 text-5xl font-heading font-bold">{project.title[0]}</span>
-                <span className="text-cream/30 text-sm font-body">{project.title}</span>
-              </div>
-            ) : (
-              <Image
-                src={project.images[currentImageIndex]}
-                alt={`${project.title} - Image ${currentImageIndex + 1}`}
-                fill
-                className={project.imageFit === 'contain' ? 'object-contain' : 'object-cover object-top'}
-                onError={() => handleImageError(currentImageIndex)}
-              />
-            )}
-          </motion.div>
-        </AnimatePresence>
+    <div ref={stageRef} className="relative h-screen w-full overflow-hidden bg-background">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(48% 55% at 72% 50%, rgba(198,255,61,0.09), transparent 70%),' +
+            'radial-gradient(40% 40% at 8% 90%, rgba(45,224,196,0.07), transparent 70%)',
+        }}
+      />
 
-        {/* Navigation Arrows */}
-        <button
-          onClick={() => setCurrentImageIndex((prev) => (prev - 1 + project.images.length) % project.images.length)}
-          className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-background/80 border border-gold/50 text-gold flex items-center justify-center opacity-0 group-hover/s:opacity-100 transition-opacity duration-300 hover:bg-gold hover:text-background"
-          aria-label="Previous image"
+      {sceneRequested && (
+        <motion.div
+          aria-hidden="true"
+          className="absolute inset-0"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: sceneReady ? 1 : 0 }}
+          transition={{ duration: CANVAS_FADE_S, ease: 'easeOut' }}
         >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-        </button>
-        <button
-          onClick={() => setCurrentImageIndex((prev) => (prev + 1) % project.images.length)}
-          className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-background/80 border border-gold/50 text-gold flex items-center justify-center opacity-0 group-hover/s:opacity-100 transition-opacity duration-300 hover:bg-gold hover:text-background"
-          aria-label="Next image"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-          </svg>
-        </button>
+          <ProjectsScene
+            projects={SCENE_PROJECTS}
+            active={nearViewport}
+            getProgress={getProgress}
+            onUnavailable={onUnavailable}
+            onReady={handleReady}
+          />
+        </motion.div>
+      )}
 
-        {/* Navigation Dots — mobile: forced perfect circles via inline style, desktop: original Tailwind classes */}
-        <div className="absolute bottom-3 md:bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1">
-          {project.images.map((_, idx) => (
-            <button
-              key={idx}
-              onClick={() => setCurrentImageIndex(idx)}
-              aria-label={`Go to slide ${idx + 1}`}
-              className="hidden md:block w-[6px] h-[6px] rounded-[9999px] flex-shrink-0 transition-all duration-300 bg-white/50 hover:bg-white/80"
-              style={{ backgroundColor: idx === currentImageIndex ? '#C9A84C' : undefined }}
-            />
-          ))}
-          {project.images.map((_, idx) => (
-            <button
-              key={`m-${idx}`}
-              onClick={() => setCurrentImageIndex(idx)}
-              aria-label={`Go to slide ${idx + 1}`}
-              className="block md:hidden"
-              style={{
-                width: idx === currentImageIndex ? '8px' : '6px',
-                height: idx === currentImageIndex ? '8px' : '6px',
-                minWidth: idx === currentImageIndex ? '8px' : '6px',
-                minHeight: idx === currentImageIndex ? '8px' : '6px',
-                borderRadius: '50%',
-                backgroundColor: idx === currentImageIndex ? '#C9A84C' : 'rgba(255,255,255,0.5)',
-                border: 'none',
-                padding: 0,
-                cursor: 'pointer',
-                transition: 'all 0.3s ease',
-                flexShrink: 0,
-              }}
-            />
-          ))}
+      {/* blend into neighbouring sections */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-background to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background to-transparent"
+      />
+
+      <div className="pointer-events-none absolute inset-0 mx-auto max-w-[96rem]">
+        <div className="absolute left-6 top-24 lg:left-12">
+          <SectionHeader eyebrow={labels.eyebrow} pre={labels.pre} accent={labels.accent} compact />
         </div>
 
-        {/* Visit Site Button - appears on hover */}
-        <motion.a
-          href={project.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="absolute top-4 right-4 px-5 py-2.5 rounded-full border-2 border-gold/70 text-gold font-body text-sm font-semibold opacity-0 group-hover:opacity-100 transition-all duration-400 hover:bg-gold/10"
-          initial={{ opacity: 0, y: -10 }}
-          whileHover={{ opacity: 1, y: 0 }}
+        {/* every project is real, focusable HTML; only the active one is visible */}
+        <ol className="absolute bottom-16 left-6 grid w-[min(34rem,46vw)] lg:bottom-20 lg:left-12">
+          {projects.map((project, index) => {
+            const isActive = index === activeIndex;
+            return (
+              <li
+                key={project.id}
+                className={`col-start-1 row-start-1 self-end ${isActive ? 'pointer-events-auto' : ''}`}
+              >
+                <motion.article
+                  aria-label={project.title}
+                  variants={panelVariants}
+                  initial={false}
+                  animate={isActive ? 'in' : 'out'}
+                  className="glass-strong rounded-[2rem] p-6 lg:p-8"
+                >
+                  <p className="mb-3 flex items-center gap-3 text-[12px] font-medium uppercase tracking-[0.28em] text-ink/55">
+                    <span className="text-accent">{padIndex(index)}</span>
+                    <span className="h-px w-8 bg-white/20" />
+                    <span>{padIndex(count - 1)}</span>
+                  </p>
+                  <h3 className="serif-accent text-gradient-accent pb-1 text-[clamp(2.6rem,5vw,4.6rem)] leading-[0.98]">
+                    {project.title}
+                  </h3>
+                  <p className="mt-4 text-[15px] leading-relaxed text-ink/70">{project.shortDesc}</p>
+                  <p className="sr-only">{project.fullDesc}</p>
+                  <div className="mt-5">
+                    <TechChips technologies={project.technologies} label={labels.techLabel} />
+                  </div>
+                  <div className="mt-6">
+                    <ProjectLinks
+                      project={project}
+                      sourceLabel={labels.source}
+                      onFocus={() => handleLinkFocus(index)}
+                      size="panel"
+                    />
+                  </div>
+                </motion.article>
+              </li>
+            );
+          })}
+        </ol>
+
+        {/* progress indicator */}
+        <div className="absolute bottom-16 right-6 flex items-end gap-5 lg:bottom-20 lg:right-12">
+          <p
+            aria-hidden="true"
+            className="flex items-baseline gap-2 font-semibold tabular-nums tracking-tight text-ink"
+          >
+            <span className="text-[clamp(2.4rem,4vw,3.6rem)] leading-none">{padIndex(activeIndex)}</span>
+            <span className="text-[14px] text-ink/40">/ {padIndex(count - 1)}</span>
+          </p>
+        </div>
+
+        <nav
+          aria-label={t('projects.nav_label')}
+          className="pointer-events-auto absolute right-5 top-1/2 flex -translate-y-1/2 items-center gap-3 lg:right-10"
         >
-          {t('projects.visit_site')}
-        </motion.a>
+          <ul className="flex flex-col items-center gap-2">
+            {projects.map((project, index) => (
+              <li key={project.id}>
+                <button
+                  type="button"
+                  onClick={() => goTo(index)}
+                  aria-label={`${t('projects.project_nav')}: ${project.title} (${padIndex(index)} / ${total})`}
+                  aria-current={index === activeIndex ? 'true' : undefined}
+                  className={`flex h-9 w-9 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums transition-all duration-300 ${FOCUS_RING} ${
+                    index === activeIndex
+                      ? 'bg-accent text-background shadow-accent-glow'
+                      : 'glass text-ink/60 hover:text-ink'
+                  }`}
+                >
+                  {padIndex(index)}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <span aria-hidden="true" className="relative h-40 w-px overflow-hidden bg-white/10">
+            <span
+              ref={barRef}
+              className="absolute inset-0 origin-top bg-accent shadow-[0_0_10px_rgba(198,255,61,0.8)]"
+              style={{ transform: 'scaleY(0)' }}
+            />
+          </span>
+        </nav>
+
+        {/* scroll hint */}
+        <motion.p
+          aria-hidden="true"
+          animate={{ opacity: hintVisible ? 1 : 0 }}
+          transition={{ duration: 0.5 }}
+          className="absolute bottom-6 left-1/2 flex -translate-x-1/2 flex-col items-center gap-3 text-[11px] uppercase tracking-[0.28em] text-ink/50"
+        >
+          {t('projects.scroll_hint')}
+          <span className="relative h-10 w-px overflow-hidden bg-white/10">
+            <span className="absolute inset-x-0 top-0 h-full animate-scroll-hint bg-accent" />
+          </span>
+        </motion.p>
+      </div>
+    </div>
+  );
+}
+
+/* ───────────────────────── stack fallback (mobile / reduced motion / no WebGL) ───────────────────────── */
+
+interface ProjectsStackProps {
+  projects: readonly ProjectView[];
+  labels: GalleryLabels;
+  reduceMotion: boolean;
+}
+
+function ProjectsStack({ projects, labels, reduceMotion }: ProjectsStackProps) {
+  return (
+    <div className="relative overflow-x-clip px-5 py-20 md:px-12 md:py-32">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          background:
+            'radial-gradient(50% 30% at 85% 10%, rgba(198,255,61,0.07), transparent 70%),' +
+            'radial-gradient(45% 30% at 5% 70%, rgba(45,224,196,0.06), transparent 70%)',
+        }}
+      />
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-12 md:mb-16">
+          <SectionHeader eyebrow={labels.eyebrow} pre={labels.pre} accent={labels.accent} />
+        </div>
+        <ol className="grid gap-6 md:grid-cols-2 md:gap-8">
+          {projects.map((project, index) => (
+            <StackCard
+              key={project.id}
+              project={project}
+              index={index}
+              total={projects.length}
+              labels={labels}
+              reduceMotion={reduceMotion}
+            />
+          ))}
+        </ol>
+      </div>
+    </div>
+  );
+}
+
+interface StackCardProps {
+  project: ProjectView;
+  index: number;
+  total: number;
+  labels: GalleryLabels;
+  reduceMotion: boolean;
+}
+
+function StackCard({ project, index, total, labels, reduceMotion }: StackCardProps) {
+  const { t } = useLanguage();
+  const [expanded, setExpanded] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+  const descriptionId = `project-desc-${project.id}`;
+  const isContain = project.imageFit === 'contain';
+
+  const motionProps = useMemo(
+    () =>
+      reduceMotion
+        ? {}
+        : {
+            variants: cardVariants,
+            initial: 'hidden' as const,
+            whileInView: 'visible' as const,
+            viewport: { once: true, margin: '-60px' },
+          },
+    [reduceMotion],
+  );
+
+  return (
+    <motion.li {...motionProps} className="glass-strong flex flex-col overflow-hidden rounded-3xl">
+      <div
+        className="relative aspect-[16/10] w-full overflow-hidden"
+        style={{ background: `linear-gradient(135deg, ${project.tint[0]}, ${project.tint[1]})` }}
+      >
+        {imageFailed ? (
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 flex items-center justify-center font-semibold text-[6rem] text-accent/20"
+          >
+            {project.title.charAt(0)}
+          </span>
+        ) : (
+          <Image
+            src={project.images[0]}
+            alt=""
+            fill
+            sizes="(min-width: 768px) 45vw, 100vw"
+            onError={() => setImageFailed(true)}
+            className={isContain ? 'object-contain p-4' : 'object-cover object-top'}
+          />
+        )}
+        <span
+          aria-hidden="true"
+          className="glass absolute left-4 top-4 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-accent"
+        >
+          {padIndex(index)} / {padIndex(total - 1)}
+        </span>
       </div>
 
-      {/* Content */}
-      <div className="p-6">
-        <h3 className="text-2xl font-heading font-bold text-cream mb-2 group-hover:text-gold transition-colors">
-          {project.title}
-        </h3>
-
-        {/* Description with Read More */}
-        <div className="mb-4">
-          <div className={`text-cream/70 font-body text-sm leading-relaxed ${isExpanded ? '' : 'line-clamp-3'}`}>
-            {isExpanded ? project.fullDesc : project.shortDesc}
-          </div>
-
+      <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
+        <h3 className="serif-accent text-gradient-accent pb-1 text-[2.4rem] leading-[1.02]">{project.title}</h3>
+        <div>
+          <p id={descriptionId} className="text-[15px] leading-relaxed text-ink/70">
+            {expanded ? project.fullDesc : project.shortDesc}
+          </p>
           {project.fullDesc !== project.shortDesc && (
             <button
-              onClick={() => setIsExpanded(!isExpanded)}
-              className="mt-2 text-gold font-body text-sm hover:text-gold-light transition-colors flex items-center gap-1"
+              type="button"
+              onClick={() => setExpanded((value) => !value)}
+              aria-expanded={expanded}
+              aria-controls={descriptionId}
+              className={`mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full text-[13px] font-medium text-accent ${FOCUS_RING}`}
             >
-              {isExpanded ? t('projects.read_less') : t('projects.read_more')}
+              {expanded ? t('projects.read_less') : t('projects.read_more')}
               <svg
-                className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+                className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`}
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -263,33 +634,11 @@ function ProjectCard({
             </button>
           )}
         </div>
-
-        {/* Technologies */}
-        <div className="flex flex-wrap gap-2 mb-4">
-          {project.technologies.map((tech) => (
-            <span
-              key={tech}
-              className="px-3 py-1 text-xs rounded-full bg-gold/10 text-gold font-body border border-gold/20"
-            >
-              {tech}
-            </span>
-          ))}
+        <TechChips technologies={project.technologies} label={labels.techLabel} />
+        <div className="mt-auto pt-2">
+          <ProjectLinks project={project} sourceLabel={labels.source} size="card" />
         </div>
-
-        {/* View Project Link */}
-        <motion.a
-          href={project.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 text-gold font-body text-sm hover:text-gold-light transition-colors"
-          whileHover={{ x: 5 }}
-        >
-          {t('projects.view_project')}
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-          </svg>
-        </motion.a>
       </div>
-    </motion.div>
+    </motion.li>
   );
 }

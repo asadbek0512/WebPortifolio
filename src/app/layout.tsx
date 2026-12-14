@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Cormorant_Garamond, Space_Mono, Anton } from 'next/font/google';
+import { Cormorant_Garamond, Space_Mono, Anton, Inter_Tight, Instrument_Serif } from 'next/font/google';
 import Providers from '@/components/Providers';
 import './globals.css';
 
@@ -24,6 +24,21 @@ const anton = Anton({
   display: 'swap',
 });
 
+const interTight = Inter_Tight({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700'],
+  variable: '--font-sans',
+  display: 'swap',
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ['latin'],
+  weight: ['400'],
+  style: ['normal', 'italic'],
+  variable: '--font-serif',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
   title: 'Khusanov',
   description: 'Professional portfolio of Khusanov Asadbek, a Full Stack Developer based in Seoul, Korea. Specializing in modern web and mobile applications.',
@@ -45,8 +60,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${cormorant.variable} ${spaceMono.variable} ${anton.variable}`}>
-      <body className="font-body bg-background text-cream antialiased">
+    <html lang="en" className={`${cormorant.variable} ${spaceMono.variable} ${anton.variable} ${interTight.variable} ${instrumentSerif.variable}`}>
+      <body className="font-sans bg-bg text-ink antialiased">
         <Providers>{children}</Providers>
       </body>
     </html>

@@ -3,9 +3,20 @@
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 245, 240, 232;
-  --background-start-rgb: 8, 8, 8;
-  --background-end-rgb: 8, 8, 8;
+  --foreground-rgb: 242, 245, 240;
+  --background-start-rgb: 5, 7, 10;
+  --background-end-rgb: 5, 7, 10;
+  --bg: #05070A;
+  --ink: #F2F5F0;
+  --accent: #C6FF3D;
+  --accent-teal: #2DE0C4;
+  --glass-bg: rgba(255, 255, 255, 0.04);
+  --glass-border: rgba(255, 255, 255, 0.09);
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--bg);
 }
 
 * {
@@ -15,8 +26,21 @@
 }
 
 html {
-  scroll-behavior: smooth;
   font-size: 16px;
+}
+
+/* Lenis owns smooth scrolling */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
 }
 
 body {
@@ -35,16 +59,46 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #080808;
+  background: var(--bg);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #C9A84C;
+  background: rgba(198, 255, 61, 0.55);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #D4B76E;
+  background: var(--accent);
+}
+
+/* Glass utilities */
+.glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+.glass-strong {
+  background: rgba(10, 14, 20, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.text-gradient-accent {
+  background: linear-gradient(100deg, var(--accent) 10%, var(--accent-teal) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.serif-accent {
+  font-family: var(--font-serif), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 /* Gold Divider Line */

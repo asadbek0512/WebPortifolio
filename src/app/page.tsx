@@ -7,19 +7,22 @@ import Experience from '@/components/Experience';
 import Education from '@/components/Education';
 import Contact from '@/components/Contact';
 import Footer from '@/components/Footer';
+import SmoothScroll from '@/components/SmoothScroll';
 
 export default function Home() {
   return (
-    <main className="relative min-h-screen">
-      <Navbar />
-      <Hero />
-      <About />
-      <TechStack />
-      <Projects />
-      <Experience />
-      <Education />
-      <Contact />
-      <Footer />
-    </main>
+    <SmoothScroll>
+      <main className="relative min-h-screen">
+        <Navbar />
+        <Hero />
+        <About />
+        <TechStack />
+        <Projects />
+        <Experience />
+        <Education />
+        <Contact />
+        <Footer />
+      </main>
+    </SmoothScroll>
   );
 }

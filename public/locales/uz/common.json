@@ -12,7 +12,14 @@
     "title_last": "Asadbek",
     "subtitle": "Full Stack Dasturchi",
     "view_portfolio": "Portfelni ko'rish",
-    "view_resume": "Rezyumeni ko'rish"
+    "view_resume": "Rezyumeni ko'rish",
+    "status": "Yangi loyihalar uchun bo'shman",
+    "headline_pre": "Veb olamni quraman,",
+    "headline_accent": "go'zal qilib.",
+    "tagline": "Seuldagi full-stack dasturchi: Next.js, NestJS va Python bilan tez va nafis mahsulotlar yarataman.",
+    "cta_primary": "Gaplashaylik",
+    "cta_secondary": "Ishlarni ko'rish",
+    "scroll": "Pastga"
   },
   "about": {
     "title": "Men haqimda",
@@ -22,13 +29,22 @@
       "projects": "Bajarilgan loyihalar",
       "technologies": "Texnologiyalar",
       "satisfaction": "Mijoz mamnunligi"
-    }
+    },
+    "eyebrow": "Men haqimda",
+    "headline_pre": "Toza, tez va",
+    "headline_accent": "uzoqqa mo'ljallangan.",
+    "photo_alt": "Asadbek Xusanov portreti",
+    "location": "Seul, Koreya"
   },
   "techstack": {
     "title": "Texnologiyalar",
     "frontend": "Frontend",
     "backend": "Backend",
-    "devops": "DevOps"
+    "devops": "DevOps",
+    "eyebrow": "Ko'nikmalar",
+    "headline_pre": "Har bir loyiha ortidagi",
+    "headline_accent": "texnologiyalar.",
+    "hint": "Blok ustiga olib boring"
   },
   "projects": {
     "title": "Tanlangan ishlar",
@@ -51,7 +67,17 @@
     "royalempire": {
       "shortDesc": "3D vizuallar, GSAP animatsiyalar va ko'p tilli qo'llab-quvvatlash bilan kinofilm uslubidagi portfolio sayt",
       "fullDesc": "Royal Empire Studio — Next.js 14 va TypeScript asosida yaratilgan kinofilm uslubidagi portfolio saytdir. GSAP va Framer Motion yordamida silliq va dinamik animatsiya effektlari amalga oshirilgan. Three.js va React Three Fiber orqali saytga interaktiv 3D vizual elementlar qo'shilgan. Tailwind CSS bilan to'q rangli kinofilm uslubidagi dizayn yaratilgan va barcha qurilmalarda optimallashtirilgan responsiv layout amalga oshirilgan. i18next yordamida o'zbek, rus va ingliz tillarini qo'llab-quvvatlash ta'minlangan. react-hook-form yordamida mijoz murojaat formasi yaratilgan."
-    }
+    },
+    "eyebrow": "Ishlar",
+    "headline_pre": "Tanlangan",
+    "headline_accent": "loyihalar.",
+    "view_live": "Saytni ochish",
+    "open_bot": "Botni ochish",
+    "source": "Manba kodi",
+    "scroll_hint": "Aylantiring",
+    "project_nav": "Loyihaga o'tish",
+    "nav_label": "Loyihalar navigatsiyasi",
+    "tech_label": "Texnologiyalar"
   },
   "experience": {
     "title": "Tajriba",
