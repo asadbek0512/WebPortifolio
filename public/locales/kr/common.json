@@ -18,9 +18,10 @@
     "view_portfolio": "포트폴리오 보기",
     "view_resume": "이력서 보기",
     "status": "새 프로젝트 가능",
-    "headline_pre": "웹을 만듭니다,",
-    "headline_accent": "아름답게.",
-    "tagline": "서울 기반 풀스택 개발자. Next.js, NestJS, Python으로 빠르고 세련된 제품을 만듭니다.",
+    "location": "서울, 대한민국",
+    "headline_pre": "Asadbek Khusanov",
+    "headline_accent": "풀스택 개발자.",
+    "tagline": "웹을 아름답게 만듭니다. 서울에서 Next.js, NestJS, Python으로 빠르고 세련된 제품을 만듭니다.",
     "cta_primary": "연락하기",
     "cta_secondary": "작업 보기",
     "scroll": "스크롤"

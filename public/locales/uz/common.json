@@ -18,9 +18,10 @@
     "view_portfolio": "Portfelni ko'rish",
     "view_resume": "Rezyumeni ko'rish",
     "status": "Yangi loyihalar uchun bo'shman",
-    "headline_pre": "Veb olamni quraman,",
-    "headline_accent": "go'zal qilib.",
-    "tagline": "Seuldagi full-stack dasturchi: Next.js, NestJS va Python bilan tez va nafis mahsulotlar yarataman.",
+    "location": "Seul, Janubiy Koreya",
+    "headline_pre": "Asadbek Khusanov",
+    "headline_accent": "Full-Stack dasturchi.",
+    "tagline": "Veb olamni go'zal qilib quraman. Seuldan turib Next.js, NestJS va Python bilan tez va nafis mahsulotlar yarataman.",
     "cta_primary": "Gaplashaylik",
     "cta_secondary": "Ishlarni ko'rish",
     "scroll": "Pastga"

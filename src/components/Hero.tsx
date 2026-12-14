@@ -130,10 +130,10 @@ export default function Hero() {
             style={introDelay(1)}
             className="animate-hero-rise mb-5 text-[12px] font-medium uppercase tracking-[0.32em] text-ink/65"
           >
-            {t('hero.title_first')} {t('hero.title_last')} · {t('hero.subtitle')}
+            {t('hero.location')}
           </p>
 
-          <h1 className="font-sans text-[clamp(2.6rem,8.2vw,7rem)] font-semibold leading-[0.98] tracking-[-0.035em] text-ink">
+          <h1 className="break-keep font-sans text-[clamp(1.9rem,9vw,6.5rem)] font-semibold leading-[0.98] tracking-[-0.035em] text-ink">
             <span className="block overflow-hidden pb-[0.12em]">
               <span className="animate-hero-line block" style={introDelay(2)}>
                 {t('hero.headline_pre')}
@@ -148,7 +148,7 @@ export default function Hero() {
 
           <p
             style={introDelay(4)}
-            className="animate-hero-rise mt-7 max-w-xl text-[15px] leading-relaxed text-ink/80 md:text-[17px]"
+            className="animate-hero-rise mt-7 max-w-xl break-keep text-[15px] leading-relaxed text-ink/80 md:text-[17px]"
           >
             {t('hero.tagline')}
           </p>
