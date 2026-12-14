@@ -75,6 +75,8 @@ export const viewport: Viewport = {
   colorScheme: 'dark',
   width: 'device-width',
   initialScale: 1,
+  // lets env(safe-area-inset-*) work on notched phones
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({

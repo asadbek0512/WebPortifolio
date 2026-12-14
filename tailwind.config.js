@@ -27,6 +27,7 @@ module.exports = {
         'pulse-dot': 'pulse-dot 2s ease-out infinite',
         'hero-rise': 'hero-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both',
         'hero-line': 'hero-line 1.1s cubic-bezier(0.16, 1, 0.3, 1) both',
+        'hero-drift': 'hero-drift 14s ease-in-out infinite alternate',
       },
       keyframes: {
         'hero-rise': {
@@ -36,6 +37,10 @@ module.exports = {
         'hero-line': {
           '0%': { transform: 'translateY(110%)' },
           '100%': { transform: 'translateY(0)' },
+        },
+        'hero-drift': {
+          '0%': { transform: 'translate3d(-4%, -2%, 0) rotate(-3deg) scale(1)' },
+          '100%': { transform: 'translate3d(4%, 3%, 0) rotate(3deg) scale(1.08)' },
         },
         'scroll-hint': {
           '0%': { transform: 'translateY(-100%)' },

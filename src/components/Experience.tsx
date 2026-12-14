@@ -15,7 +15,7 @@ export default function Experience() {
     <section
       id="experience"
       aria-label={t('experience.title')}
-      className="relative overflow-x-clip px-5 py-20 font-sans md:px-12 md:py-36"
+      className="relative overflow-x-clip px-5 py-16 font-sans md:px-12 md:py-36"
     >
       <div
         aria-hidden="true"

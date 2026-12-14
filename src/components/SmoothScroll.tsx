@@ -15,6 +15,21 @@ const NAV_SCROLL_DURATION_S = 1.4;
 
 let lenisInstance: Lenis | null = null;
 
+/**
+ * Freeze / release page scrolling (full-screen menu). Works with and without
+ * Lenis; `overflow: hidden` on <html> also stops iOS rubber-banding behind the sheet.
+ */
+export function setScrollLocked(locked: boolean): void {
+  const root = document.documentElement;
+  if (locked) {
+    lenisInstance?.stop();
+    root.style.overflow = 'hidden';
+  } else {
+    root.style.removeProperty('overflow');
+    lenisInstance?.start();
+  }
+}
+
 /** Smooth-scroll to a selector or element; falls back to native scrolling. */
 export function scrollToTarget(target: string | HTMLElement): void {
   if (lenisInstance) {
@@ -37,6 +52,8 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
       duration: LENIS_DURATION_S,
       wheelMultiplier: LENIS_WHEEL_MULTIPLIER,
       smoothWheel: true,
+      // touch keeps the browser's native momentum scrolling (iOS / Android feel)
+      syncTouch: false,
     });
     lenisInstance = lenis;
 

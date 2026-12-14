@@ -6,7 +6,6 @@ import Image from 'next/image';
 import {
   motion,
   useMotionValue,
-  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
@@ -14,6 +13,7 @@ import {
 import type { Variants } from 'framer-motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 import AnimatedCounter from '@/components/AnimatedCounter';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const STAGGER_S = 0.12;
@@ -68,7 +68,8 @@ const lineVariants: Variants = {
 export default function About() {
   const { t } = useLanguage();
   const sectionRef = useRef<HTMLElement>(null);
-  const prefersReducedMotion = useReducedMotion();
+  // hydration-safe (framer's hook can differ between server and first client render)
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start end', 'end start'] });
   const photoY = useTransform(scrollYProgress, [0, 1], [PARALLAX_PX, -PARALLAX_PX]);
@@ -78,7 +79,7 @@ export default function About() {
     <section
       id="about"
       ref={sectionRef}
-      className="relative overflow-x-clip px-5 py-20 font-sans md:px-12 md:py-36"
+      className="relative overflow-x-clip px-5 py-16 font-sans md:px-12 md:py-36"
     >
       <motion.div
         aria-hidden="true"
@@ -198,7 +199,7 @@ interface TiltCardProps {
 
 function TiltCard({ maxTiltDeg, className, children }: TiltCardProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = usePrefersReducedMotion();
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
   const rotateY = useSpring(useTransform(pointerX, [-HALF, HALF], [-maxTiltDeg, maxTiltDeg]), TILT_SPRING);

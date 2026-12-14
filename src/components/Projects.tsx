@@ -173,7 +173,10 @@ interface ProjectLinksProps {
 }
 
 function ProjectLinks({ project, sourceLabel, onFocus, size }: ProjectLinksProps) {
-  const sizing = size === 'card' ? 'min-h-12 px-6 text-[13px]' : 'min-h-11 px-5 text-[12px]';
+  const sizing =
+    size === 'card'
+      ? 'min-h-[3.25rem] flex-1 justify-center px-6 text-[13px] active:scale-[0.97] md:min-h-12 md:flex-none md:justify-start'
+      : 'min-h-11 px-5 text-[12px]';
   return (
     <div className="flex flex-wrap items-center gap-3">
       <a
@@ -509,15 +512,78 @@ function PinnedGallery({ projects, labels, onUnavailable }: PinnedGalleryProps) 
 
 /* ───────────────────────── stack fallback (mobile / reduced motion / no WebGL) ───────────────────────── */
 
+/** Cards narrower than the viewport so the next one peeks in and invites a swipe. */
+const RAIL_CARD_WIDTH = 'w-[78vw] max-w-[24rem]';
+const RAIL_PARALLAX_PERCENT = 12;
+const RAIL_IMAGE_SCALE = 1.16;
+const CARD_VIEW_AMOUNT = 0.05;
+
 interface ProjectsStackProps {
   projects: readonly ProjectView[];
   labels: GalleryLabels;
   reduceMotion: boolean;
 }
 
+/**
+ * Phones: horizontal scroll-snap carousel (native momentum, real links, progress dots).
+ * ≥768px (reduced-motion / no-WebGL desktop): the same cards as a two-column grid.
+ */
 function ProjectsStack({ projects, labels, reduceMotion }: ProjectsStackProps) {
+  const railRef = useRef<HTMLOListElement>(null);
+  const frameRef = useRef(0);
+  const [active, setActive] = useState(0);
+
+  const syncRail = useCallback(() => {
+    const rail = railRef.current;
+    if (!rail || window.matchMedia(DESKTOP_QUERY).matches) return;
+    const railRect = rail.getBoundingClientRect();
+    const railCenter = railRect.left + railRect.width / 2;
+    let nearest = 0;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+    Array.from(rail.children).forEach((child, index) => {
+      const rect = child.getBoundingClientRect();
+      const distance = rect.left + rect.width / 2 - railCenter;
+      if (!reduceMotion) (child as HTMLElement).style.setProperty('--p', (distance / railRect.width).toFixed(3));
+      if (Math.abs(distance) < nearestDistance) {
+        nearestDistance = Math.abs(distance);
+        nearest = index;
+      }
+    });
+    setActive(nearest);
+  }, [reduceMotion]);
+
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return undefined;
+    const schedule = (): void => {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = requestAnimationFrame(syncRail);
+    };
+    schedule();
+    rail.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      cancelAnimationFrame(frameRef.current);
+      rail.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, [syncRail]);
+
+  const goTo = useCallback(
+    (index: number) => {
+      const rail = railRef.current;
+      const card = rail?.children[index] as HTMLElement | undefined;
+      if (!rail || !card) return;
+      rail.scrollTo({
+        left: card.offsetLeft - (rail.clientWidth - card.offsetWidth) / 2,
+        behavior: reduceMotion ? 'auto' : 'smooth',
+      });
+    },
+    [reduceMotion],
+  );
+
   return (
-    <div className="relative overflow-x-clip px-5 py-20 md:px-12 md:py-32">
+    <div className="relative overflow-x-clip px-5 py-16 md:px-12 md:py-32">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10"
@@ -528,10 +594,13 @@ function ProjectsStack({ projects, labels, reduceMotion }: ProjectsStackProps) {
         }}
       />
       <div className="mx-auto max-w-6xl">
-        <div className="mb-12 md:mb-16">
+        <div className="mb-10 md:mb-16">
           <SectionHeader eyebrow={labels.eyebrow} pre={labels.pre} accent={labels.accent} />
         </div>
-        <ol className="grid gap-6 md:grid-cols-2 md:gap-8">
+        <ol
+          ref={railRef}
+          className="swipe-rail -mx-5 -mb-4 -mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-10 pt-4 md:mx-0 md:mb-0 md:mt-0 md:grid md:snap-none md:grid-cols-2 md:gap-8 md:overflow-visible md:px-0 md:pb-0 md:pt-0"
+        >
           {projects.map((project, index) => (
             <StackCard
               key={project.id}
@@ -540,9 +609,32 @@ function ProjectsStack({ projects, labels, reduceMotion }: ProjectsStackProps) {
               total={projects.length}
               labels={labels}
               reduceMotion={reduceMotion}
+              isActive={index === active}
             />
           ))}
         </ol>
+
+        {/* progress dots: 44px tap targets, phones only */}
+        <div className="mt-1 flex items-center justify-center md:hidden" role="group" aria-label={labels.eyebrow}>
+          {projects.map((project, index) => (
+            <button
+              key={project.id}
+              type="button"
+              onClick={() => goTo(index)}
+              aria-label={project.title}
+              aria-current={index === active ? 'true' : undefined}
+              className={`flex h-11 w-11 items-center justify-center rounded-full ${FOCUS_RING}`}
+            >
+              <span
+                className={`block h-2 rounded-full transition-[width,background-color,box-shadow] duration-300 motion-reduce:transition-none ${
+                  index === active
+                    ? 'w-7 bg-accent shadow-[0_0_12px_rgba(198,255,61,0.7)]'
+                    : 'w-2 bg-white/25'
+                }`}
+              />
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -554,9 +646,10 @@ interface StackCardProps {
   total: number;
   labels: GalleryLabels;
   reduceMotion: boolean;
+  isActive: boolean;
 }
 
-function StackCard({ project, index, total, labels, reduceMotion }: StackCardProps) {
+function StackCard({ project, index, total, labels, reduceMotion, isActive }: StackCardProps) {
   const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
@@ -571,72 +664,93 @@ function StackCard({ project, index, total, labels, reduceMotion }: StackCardPro
             variants: cardVariants,
             initial: 'hidden' as const,
             whileInView: 'visible' as const,
-            viewport: { once: true, margin: '-60px' },
+            viewport: { once: true, amount: CARD_VIEW_AMOUNT },
           },
     [reduceMotion],
   );
 
   return (
-    <motion.li {...motionProps} className="glass-strong flex flex-col overflow-hidden rounded-3xl">
+    <motion.li {...motionProps} className={`flex snap-center snap-always md:snap-align-none ${RAIL_CARD_WIDTH} shrink-0 md:w-auto md:max-w-none`}>
       <div
-        className="relative aspect-[16/10] w-full overflow-hidden"
-        style={{ background: `linear-gradient(135deg, ${project.tint[0]}, ${project.tint[1]})` }}
+        data-active={isActive}
+        className="glass-strong flex w-full flex-col overflow-hidden rounded-3xl transition-[transform,box-shadow,border-color] duration-500 ease-out motion-reduce:transition-none max-md:scale-[0.965] max-md:data-[active=true]:scale-100 max-md:data-[active=true]:border-accent/30 max-md:data-[active=true]:shadow-[0_18px_60px_-12px_rgba(198,255,61,0.35),0_10px_40px_rgba(0,0,0,0.45)]"
       >
-        {imageFailed ? (
+        <div
+          className="relative aspect-[4/3] w-full overflow-hidden sm:aspect-[16/10]"
+          style={{ background: `linear-gradient(135deg, ${project.tint[0]}, ${project.tint[1]})` }}
+        >
+          {imageFailed ? (
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 flex items-center justify-center font-semibold text-[6rem] text-accent/20"
+            >
+              {project.title.charAt(0)}
+            </span>
+          ) : (
+            <div
+              className="absolute inset-0"
+              style={
+                reduceMotion
+                  ? undefined
+                  : {
+                      transform: `translate3d(calc(var(--p, 0) * -${RAIL_PARALLAX_PERCENT}%), 0, 0) scale(${RAIL_IMAGE_SCALE})`,
+                      willChange: 'transform',
+                    }
+              }
+            >
+              <Image
+                src={project.images[0]}
+                alt=""
+                fill
+                sizes="(min-width: 768px) 45vw, 78vw"
+                onError={() => setImageFailed(true)}
+                className={isContain ? 'object-contain p-4' : 'object-cover object-top'}
+              />
+            </div>
+          )}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#0a0f16]/80 to-transparent"
+          />
           <span
             aria-hidden="true"
-            className="absolute inset-0 flex items-center justify-center font-semibold text-[6rem] text-accent/20"
+            className="glass absolute left-4 top-4 rounded-full px-3 py-1 text-[12px] font-semibold uppercase tracking-[0.24em] text-accent"
           >
-            {project.title.charAt(0)}
+            {padIndex(index)} / {padIndex(total - 1)}
           </span>
-        ) : (
-          <Image
-            src={project.images[0]}
-            alt=""
-            fill
-            sizes="(min-width: 768px) 45vw, 100vw"
-            onError={() => setImageFailed(true)}
-            className={isContain ? 'object-contain p-4' : 'object-cover object-top'}
-          />
-        )}
-        <span
-          aria-hidden="true"
-          className="glass absolute left-4 top-4 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-accent"
-        >
-          {padIndex(index)} / {padIndex(total - 1)}
-        </span>
-      </div>
-
-      <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
-        <h3 className="serif-accent text-gradient-accent pb-1 text-[2.4rem] leading-[1.02]">{project.title}</h3>
-        <div>
-          <p id={descriptionId} className="text-[15px] leading-relaxed text-ink/70">
-            {expanded ? project.fullDesc : project.shortDesc}
-          </p>
-          {project.fullDesc !== project.shortDesc && (
-            <button
-              type="button"
-              onClick={() => setExpanded((value) => !value)}
-              aria-expanded={expanded}
-              aria-controls={descriptionId}
-              className={`mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full text-[13px] font-medium text-accent ${FOCUS_RING}`}
-            >
-              {expanded ? t('projects.read_less') : t('projects.read_more')}
-              <svg
-                aria-hidden="true"
-                className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
-          )}
         </div>
-        <TechChips technologies={project.technologies} label={labels.techLabel} />
-        <div className="mt-auto pt-2">
-          <ProjectLinks project={project} sourceLabel={labels.source} size="card" />
+
+        <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
+          <h3 className="serif-accent text-gradient-accent pb-1 text-[2.4rem] leading-[1.02]">{project.title}</h3>
+          <div>
+            <p id={descriptionId} className="text-[15px] leading-relaxed text-ink/70">
+              {expanded ? project.fullDesc : project.shortDesc}
+            </p>
+            {project.fullDesc !== project.shortDesc && (
+              <button
+                type="button"
+                onClick={() => setExpanded((value) => !value)}
+                aria-expanded={expanded}
+                aria-controls={descriptionId}
+                className={`mt-1 inline-flex min-h-12 items-center gap-1.5 rounded-full text-[14px] font-medium text-accent ${FOCUS_RING}`}
+              >
+                {expanded ? t('projects.read_less') : t('projects.read_more')}
+                <svg
+                  aria-hidden="true"
+                  className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+            )}
+          </div>
+          <TechChips technologies={project.technologies} label={labels.techLabel} />
+          <div className="mt-auto pt-2">
+            <ProjectLinks project={project} sourceLabel={labels.source} size="card" />
+          </div>
         </div>
       </div>
     </motion.li>

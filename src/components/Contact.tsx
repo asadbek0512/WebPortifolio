@@ -69,6 +69,9 @@ interface FieldProps {
   autoComplete?: string;
   maxLength: number;
   counter?: string;
+  inputMode?: 'text' | 'email';
+  enterKeyHint?: 'next' | 'enter' | 'send';
+  autoCapitalize?: 'none' | 'words' | 'sentences';
 }
 
 function Field({
@@ -84,6 +87,9 @@ function Field({
   autoComplete,
   maxLength,
   counter,
+  inputMode = 'text',
+  enterKeyHint = 'next',
+  autoCapitalize = 'sentences',
 }: FieldProps) {
   const uid = useId();
   const inputId = `contact-${field}`;
@@ -97,9 +103,13 @@ function Field({
     placeholder,
     maxLength,
     autoComplete,
+    inputMode,
+    enterKeyHint,
+    autoCapitalize,
+    spellCheck: type !== 'email',
     'aria-invalid': error ? true : undefined,
     'aria-describedby': error ? errorId : undefined,
-    className: `w-full rounded-2xl border bg-white/[0.04] px-4 py-3.5 text-base text-ink outline-none transition-[border-color,box-shadow] duration-300 placeholder:text-ink/35 disabled:opacity-60 ${
+    className: `scroll-my-28 w-full rounded-2xl border bg-white/[0.04] px-4 py-3.5 text-base text-ink outline-none transition-[border-color,box-shadow] duration-300 placeholder:text-ink/35 disabled:opacity-60 ${
       error
         ? 'border-[#FF8A80]/70 focus:shadow-[0_0_0_3px_rgba(255,138,128,0.18)]'
         : 'border-white/10 focus:border-accent focus:shadow-[0_0_0_3px_rgba(198,255,61,0.18)]'
@@ -112,7 +122,7 @@ function Field({
         <label htmlFor={inputId} className="text-[12px] font-medium uppercase tracking-[0.2em] text-ink/70">
           {label}
         </label>
-        {counter && <span className="text-[11px] tabular-nums text-ink/35">{counter}</span>}
+        {counter && <span className="text-[12px] tabular-nums text-ink/45">{counter}</span>}
       </div>
       {multiline ? (
         <textarea {...shared} rows={5} className={`${shared.className} resize-none`} />
@@ -235,7 +245,7 @@ export default function Contact() {
       <section
         id="contact"
         aria-label={t('contact.title')}
-        className="relative overflow-x-clip px-5 pb-24 pt-20 font-sans md:px-12 md:pb-36 md:pt-32"
+        className="relative overflow-x-clip px-5 pb-20 pt-16 font-sans md:px-12 md:pb-36 md:pt-32"
       >
         <motion.div
           className="relative mx-auto max-w-6xl"
@@ -330,7 +340,7 @@ export default function Contact() {
                             </span>
                             <span className="block truncate text-[14px] text-ink">{link.display}</span>
                           </span>
-                          <span className="text-accent opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                          <span className="text-accent opacity-60 transition-opacity duration-300 group-hover:opacity-100 md:opacity-0">
                             <ArrowIcon />
                           </span>
                         </a>
@@ -422,6 +432,7 @@ export default function Contact() {
                       onChange={handleChange('name')}
                       disabled={submitting}
                       autoComplete="name"
+                      autoCapitalize="words"
                       maxLength={CONTACT_LIMITS.nameMax}
                     />
                     <Field
@@ -433,6 +444,8 @@ export default function Contact() {
                       onChange={handleChange('email')}
                       disabled={submitting}
                       type="email"
+                      inputMode="email"
+                      autoCapitalize="none"
                       autoComplete="email"
                       maxLength={CONTACT_LIMITS.emailMax}
                     />
@@ -445,6 +458,7 @@ export default function Contact() {
                       onChange={handleChange('message')}
                       disabled={submitting}
                       multiline
+                      enterKeyHint="enter"
                       autoComplete="off"
                       maxLength={CONTACT_LIMITS.messageMax}
                       counter={`${values.message.length}/${CONTACT_LIMITS.messageMax}`}
@@ -453,7 +467,7 @@ export default function Contact() {
                     <button
                       type="submit"
                       disabled={submitting}
-                      className={`group flex w-full items-center justify-center gap-2.5 rounded-full bg-accent px-6 py-4 text-[14px] font-semibold uppercase tracking-[0.16em] text-bg transition-[box-shadow,opacity] duration-300 hover:shadow-accent-glow disabled:cursor-wait disabled:opacity-80 ${FOCUS_RING}`}
+                      className={`group flex w-full items-center justify-center gap-2.5 min-h-[3.5rem] rounded-full bg-accent px-6 py-4 text-[15px] font-semibold uppercase tracking-[0.16em] text-bg shadow-accent-glow transition-[box-shadow,opacity,transform] duration-300 hover:shadow-accent-glow active:scale-[0.98] disabled:cursor-wait disabled:opacity-80 ${FOCUS_RING}`}
                     >
                       {submitting ? (
                         <>

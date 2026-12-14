@@ -5,13 +5,25 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import Logo from '@/components/Logo';
-import { scrollToTarget } from '@/components/SmoothScroll';
+import SocialIcon from '@/components/SocialIcons';
+import { CONTACT_LINKS } from '@/data/contact';
+import { scrollToTarget, setScrollLocked } from '@/components/SmoothScroll';
 
 const HIDE_SCROLL_THRESHOLD_PX = 100;
 const SCROLLED_THRESHOLD_PX = 50;
 // a thin horizontal band at the viewport middle decides which section is "current"
 const ACTIVE_BAND_ROOT_MARGIN = '-45% 0px -54% 0px';
 const FOCUSABLE_SELECTOR = 'a[href], button:not([disabled])';
+const DESKTOP_NAV_QUERY = '(min-width: 768px)';
+const SHEET_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
+const SHEET_FADE_S = 0.28;
+const SHEET_ITEM_S = 0.5;
+const SHEET_STAGGER_S = 0.055;
+const SHEET_ITEM_RISE_PX = 18;
+const SHEET_FOCUS_DELAY_MS = 60;
+const PAD_WIDTH = 2;
+const FOCUS_RING_SHEET =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg';
 const LANGUAGE_CHOICES = [
   { code: 'en', flag: '🇬🇧', name: 'English' },
   { code: 'kr', flag: '🇰🇷', name: '한국어' },
@@ -44,9 +56,8 @@ export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeKey, setActiveKey] = useState('home');
   const lastScrollYRef = useRef(0);
-  const menuRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -85,15 +96,11 @@ export default function Navbar() {
     if (restoreFocus) toggleRef.current?.focus();
   }, []);
 
-  // mobile menu: click-outside, ESC to close, focus trap
+  // full-screen menu: lock page scroll, ESC closes, Tab stays inside, leaving mobile width closes it
   useEffect(() => {
     if (!isMobileMenuOpen) return undefined;
 
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        closeMenu(false);
-      }
-    };
+    setScrollLocked(true);
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -101,8 +108,9 @@ export default function Navbar() {
         closeMenu(true);
         return;
       }
-      if (event.key !== 'Tab' || !menuRef.current) return;
-      const focusable = Array.from(menuRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+      if (event.key !== 'Tab') return;
+      const sheetFocusable = Array.from(sheetRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []);
+      const focusable = toggleRef.current ? [toggleRef.current, ...sheetFocusable] : sheetFocusable;
       if (focusable.length === 0) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
@@ -116,14 +124,24 @@ export default function Navbar() {
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    const desktopQuery = window.matchMedia(DESKTOP_NAV_QUERY);
+    const handleViewportChange = (event: MediaQueryListEvent) => {
+      if (event.matches) closeMenu(false);
+    };
+
     document.addEventListener('keydown', handleKeyDown);
-    // move focus into the panel once it has mounted
-    panelRef.current?.querySelector<HTMLElement>('a[href]')?.focus();
+    desktopQuery.addEventListener('change', handleViewportChange);
+    // move focus into the sheet once it has mounted
+    const focusTimer = window.setTimeout(
+      () => sheetRef.current?.querySelector<HTMLElement>('a[href]')?.focus(),
+      SHEET_FOCUS_DELAY_MS,
+    );
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      window.clearTimeout(focusTimer);
       document.removeEventListener('keydown', handleKeyDown);
+      desktopQuery.removeEventListener('change', handleViewportChange);
+      setScrollLocked(false);
     };
   }, [isMobileMenuOpen, closeMenu]);
 
@@ -136,9 +154,9 @@ export default function Navbar() {
   return (
     <>
       <motion.header
-        className="fixed inset-x-0 top-0 z-[1000] flex justify-center px-3 pt-4 md:pt-5"
+        className="fixed inset-x-0 top-0 z-[1000] flex justify-center px-3 pt-[max(1rem,env(safe-area-inset-top))] md:pt-5"
         initial={{ y: -80, opacity: 0 }}
-        animate={{ y: isVisible ? 0 : -100, opacity: 1 }}
+        animate={{ y: isVisible || isMobileMenuOpen ? 0 : -100, opacity: 1 }}
         transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
         onFocusCapture={() => setIsVisible(true)}
       >
@@ -181,94 +199,138 @@ export default function Navbar() {
             </a>
           </div>
 
-            {/* Mobile Hamburger */}
-            <div className="md:hidden relative" ref={menuRef}>
-              <button
-                ref={toggleRef}
-                type="button"
-                className="flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors hover:text-accent"
-                onClick={() => setIsMobileMenuOpen((open) => !open)}
-                aria-label={isMobileMenuOpen ? t('nav.menu_close') : t('nav.menu_open')}
-                aria-expanded={isMobileMenuOpen}
-                aria-controls="mobile-menu"
-              >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  {isMobileMenuOpen ? (
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  ) : (
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                  )}
-                </svg>
-              </button>
-
-              {/* Dropdown Menu */}
-              <AnimatePresence>
-                {isMobileMenuOpen && (
-                  <motion.div
-                    id="mobile-menu"
-                    ref={panelRef}
-                    className="glass-strong !bg-[rgba(8,11,16,0.97)] absolute right-0 top-[56px] z-[999] w-[230px] overflow-hidden rounded-2xl py-2"
-                    initial={{ opacity: 0, y: -8, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -8, scale: 0.95 }}
-                    transition={{ duration: 0.15 }}
-                  >
-                    {navLinks.map((link, index) => (
-                      <a
-                        key={link.key}
-                        href={link.href}
-                        onClick={(e) => handleNavClick(e, link.href)}
-                        aria-current={activeKey === link.key ? 'location' : undefined}
-                        className={`block px-5 py-3 text-[13px] tracking-[1.5px] transition-colors hover:bg-white/5 hover:text-accent ${
-                          activeKey === link.key ? 'text-accent' : 'text-ink/85'
-                        }`}
-                        style={{
-                          borderBottom: index < navLinks.length - 1 ? '1px solid rgba(255,255,255,0.07)' : 'none',
-                        }}
-                      >
-                        {link.label}
-                      </a>
-                    ))}
-                    <a
-                      href="#contact"
-                      onClick={(e) => handleNavClick(e, '#contact')}
-                      className="block px-5 py-3 text-[13px] font-semibold tracking-[1.5px] text-accent transition-colors hover:bg-white/5"
-                      style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}
-                    >
-                      {t('nav.contact')}
-                    </a>
-                    
-                    {/* Languages Section */}
-                    <div className="px-5 py-3">
-                      <div className="mb-3 text-[11px] uppercase tracking-[3px] text-ink/60" id="mobile-language-label">
-                        {t('languages.select')}
-                      </div>
-                      <div className="flex gap-2" role="group" aria-labelledby="mobile-language-label">
-                        {LANGUAGE_CHOICES.map((lang) => (
-                          <button
-                            key={lang.code}
-                            type="button"
-                            aria-label={lang.name}
-                            aria-pressed={locale === lang.code}
-                            onClick={() => setLocale(lang.code)}
-                            className={`flex-1 flex items-center justify-center px-3 py-2 rounded border transition-all ${
-                              locale === lang.code
-                                ? 'border-accent bg-accent/10'
-                                : 'border-white/15 hover:border-accent'
-                            }`}
-                          >
-                            <span className="text-xl" aria-hidden="true">{lang.flag}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </motion.div>
+            {/* Mobile menu toggle */}
+            <button
+              ref={toggleRef}
+              type="button"
+              className="press flex h-11 w-11 items-center justify-center rounded-full text-ink transition-colors hover:text-accent md:hidden"
+              onClick={() => setIsMobileMenuOpen((open) => !open)}
+              aria-label={isMobileMenuOpen ? t('nav.menu_close') : t('nav.menu_open')}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-menu"
+            >
+              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                {isMobileMenuOpen ? (
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                ) : (
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7h16M4 12h16M4 17h10" />
                 )}
-              </AnimatePresence>
-            </div>
+              </svg>
+            </button>
         </div>
         </nav>
       </motion.header>
+
+      {/* full-screen glass sheet (phones) */}
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <motion.div
+            id="mobile-menu"
+            ref={sheetRef}
+            role="dialog"
+            aria-label={t('nav.primary_label')}
+            className="fixed inset-0 z-[999] flex flex-col overflow-y-auto overscroll-contain bg-[rgba(5,7,10,0.9)] px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[calc(max(1rem,env(safe-area-inset-top))+5.25rem)] backdrop-blur-2xl backdrop-saturate-150 md:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: SHEET_FADE_S, ease: 'easeOut' }}
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 -z-10"
+              style={{
+                background:
+                  'radial-gradient(70% 40% at 90% 0%, rgba(198,255,61,0.14), transparent 70%),' +
+                  'radial-gradient(60% 40% at 0% 100%, rgba(45,224,196,0.12), transparent 70%)',
+              }}
+            />
+            <motion.ul
+              className="flex flex-col"
+              initial="hidden"
+              animate="visible"
+              variants={{ hidden: {}, visible: { transition: { staggerChildren: SHEET_STAGGER_S } } }}
+            >
+              {navLinks.map((link, index) => (
+                <motion.li
+                  key={link.key}
+                  variants={{
+                    hidden: { opacity: 0, y: SHEET_ITEM_RISE_PX },
+                    visible: { opacity: 1, y: 0, transition: { duration: SHEET_ITEM_S, ease: SHEET_EASE } },
+                  }}
+                >
+                  <a
+                    href={link.href}
+                    onClick={(e) => handleNavClick(e, link.href)}
+                    aria-current={activeKey === link.key ? 'location' : undefined}
+                    className={`press group flex min-h-[3.5rem] items-center gap-4 border-b border-white/[0.08] py-2.5 text-[clamp(1.6rem,8vw,2.1rem)] font-semibold leading-none tracking-[-0.03em] transition-colors [@media(max-height:700px)]:min-h-[3rem] ${FOCUS_RING_SHEET} ${
+                      activeKey === link.key ? 'text-accent' : 'text-ink'
+                    }`}
+                  >
+                    <span className="w-7 shrink-0 font-body text-[12px] font-normal tracking-wider text-accent/70">
+                      {String(index + 1).padStart(PAD_WIDTH, '0')}
+                    </span>
+                    <span className="flex-1">{link.label}</span>
+                    <svg className="h-5 w-5 shrink-0 text-ink/30 transition-transform group-active:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                  </a>
+                </motion.li>
+              ))}
+            </motion.ul>
+
+            <a
+              href="#contact"
+              onClick={(e) => handleNavClick(e, '#contact')}
+              className={`press mt-6 flex min-h-14 items-center justify-center gap-2 rounded-full bg-accent px-6 text-[15px] font-semibold text-bg shadow-accent-glow ${FOCUS_RING_SHEET}`}
+            >
+              {t('nav.contact')}
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </a>
+
+            <div className="mt-8">
+              <p className="mb-3 text-[12px] font-medium uppercase tracking-[0.24em] text-ink/60" id="mobile-language-label">
+                {t('languages.select')}
+              </p>
+              <div className="grid grid-cols-3 gap-2" role="group" aria-labelledby="mobile-language-label">
+                {LANGUAGE_CHOICES.map((lang) => (
+                  <button
+                    key={lang.code}
+                    type="button"
+                    lang={lang.code === 'kr' ? 'ko' : lang.code}
+                    aria-pressed={locale === lang.code}
+                    onClick={() => setLocale(lang.code)}
+                    className={`press flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-2 text-[13px] font-medium transition-colors ${FOCUS_RING_SHEET} ${
+                      locale === lang.code
+                        ? 'border-accent bg-accent/10 text-accent'
+                        : 'border-white/15 bg-white/[0.03] text-ink/80'
+                    }`}
+                  >
+                    <span className="text-xl leading-none" aria-hidden="true">{lang.flag}</span>
+                    <span>{lang.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <ul className="mt-8 flex items-center justify-center gap-3 pt-2">
+              {CONTACT_LINKS.map((link) => (
+                <li key={link.id}>
+                  <a
+                    href={link.href}
+                    {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                    aria-label={t(link.labelKey)}
+                    className={`press glass flex h-12 w-12 items-center justify-center rounded-full text-ink/85 ${FOCUS_RING_SHEET}`}
+                  >
+                    <SocialIcon id={link.id} className="h-5 w-5" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

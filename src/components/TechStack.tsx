@@ -32,6 +32,7 @@ const CHIP_DURATION_S = 0.5;
 const CHIP_RISE_PX = 12;
 const CARD_RISE_PX = 36;
 const STAGE_RISE_PX = 40;
+const CATEGORY_INDEX_PAD = 2;
 
 const headerVariants: Variants = {
   hidden: { opacity: 0, y: 28, filter: 'blur(8px)' },
@@ -92,7 +93,7 @@ export default function TechStack() {
   };
 
   return (
-    <section id="stack" className="relative overflow-x-clip px-5 py-20 font-sans md:px-12 md:py-36">
+    <section id="stack" className="relative overflow-x-clip px-5 py-16 font-sans md:px-12 md:py-36">
       <div
         aria-hidden="true"
         className="section-glow pointer-events-none absolute inset-0 -z-10"
@@ -204,16 +205,30 @@ function TechGrid({ categoryLabels }: { categoryLabels: Record<TechCategory, str
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, margin: '-60px' }}
-          className="glass-strong rounded-3xl p-5 sm:p-6"
+          className="glass-strong relative overflow-hidden rounded-3xl p-4 sm:p-6"
         >
-          <div className="mb-5 flex items-center justify-between border-b border-white/10 pb-4">
-            <h3 className="text-[12px] font-semibold uppercase tracking-[0.26em] text-ink/80">
-              {categoryLabels[category]}
-            </h3>
-            <span className="text-[12px] font-medium text-accent">{TECH_STACK[category].length}</span>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-accent/15 blur-3xl md:hidden"
+          />
+          <div className="relative mb-4 flex items-center justify-between gap-3 border-b border-white/10 pb-4 md:mb-5">
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-accent/40 bg-accent/10 font-body text-[12px] text-accent md:hidden"
+              >
+                {String(cardIndex + 1).padStart(CATEGORY_INDEX_PAD, '0')}
+              </span>
+              <h3 className="text-[14px] font-semibold uppercase tracking-[0.22em] text-ink md:text-[12px] md:tracking-[0.26em] md:text-ink/80">
+                {categoryLabels[category]}
+              </h3>
+            </div>
+            <span className="rounded-full bg-accent/10 px-2.5 py-0.5 text-[13px] font-semibold text-accent md:bg-transparent md:px-0 md:py-0 md:text-[12px] md:font-medium">
+              {TECH_STACK[category].length}
+            </span>
           </div>
           <motion.ul
-            className="flex flex-wrap gap-2"
+            className="grid grid-cols-3 gap-2 md:flex md:flex-wrap"
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: '-60px' }}
@@ -239,9 +254,9 @@ function TechChip({ name }: { name: string }) {
   return (
     <motion.li
       variants={chipVariants}
-      className="glass group inline-flex items-center gap-2.5 rounded-full py-1.5 pl-2 pr-3.5 text-[13px] font-medium text-ink/85 transition-[border-color,box-shadow,color] duration-300 hover:border-accent/60 hover:text-ink hover:shadow-accent-glow"
+      className="glass press group flex min-h-[5.25rem] flex-col items-center justify-center gap-2 rounded-2xl px-1.5 py-3 break-words text-center text-[13px] font-medium leading-tight text-ink/85 transition-[border-color,box-shadow,color,transform] duration-300 hover:border-accent/60 hover:text-ink hover:shadow-accent-glow active:border-accent/60 md:inline-flex md:min-h-0 md:flex-row md:justify-start md:gap-2.5 md:rounded-full md:py-1.5 md:pl-2 md:pr-3.5 md:text-left"
     >
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[9px] font-bold tracking-tight text-accent">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[11px] font-bold tracking-tight text-accent md:h-6 md:w-6 md:text-[10px]">
         {iconFile ? (
           <Image
             src={`/icons/${iconFile}.png`}
@@ -249,7 +264,7 @@ function TechChip({ name }: { name: string }) {
             height={ICON_SIZE_PX}
             alt=""
             unoptimized
-            className={`h-[18px] w-[18px] object-contain ${INVERTED_ICONS.has(name) ? 'invert' : ''}`}
+            className={`h-[22px] w-[22px] object-contain md:h-[18px] md:w-[18px] ${INVERTED_ICONS.has(name) ? 'invert' : ''}`}
           />
         ) : (
           getMonogram(name)

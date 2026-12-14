@@ -45,7 +45,7 @@ export default function Education() {
     <section
       id="education"
       aria-label={t('education.title')}
-      className="relative overflow-x-clip px-5 py-20 font-sans md:px-12 md:py-32"
+      className="relative overflow-x-clip px-5 py-16 font-sans md:px-12 md:py-32"
     >
       <div
         aria-hidden="true"

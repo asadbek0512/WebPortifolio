@@ -10,7 +10,8 @@ import { usePageVisible } from '@/hooks/usePageVisible';
 
 /* ───────────────────────── constants ───────────────────────── */
 
-const MOBILE_MAX_WIDTH_PX = 767;
+/** Phones, small tablets and every touch-first device get the lighter, re-framed tier. */
+const MOBILE_TIER_QUERY = '(max-width: 767px), (pointer: coarse)';
 const DPR_DESKTOP: [number, number] = [1, 1.75];
 const DPR_MOBILE: [number, number] = [1, 1.5];
 const DPR_DEGRADED = 1;
@@ -22,6 +23,7 @@ const COLOR_BACKGROUND = '#05070A';
 const CAMERA_FOV = 48;
 const CAMERA_BASE_Z = 8.5;
 const CAMERA_PORTRAIT_Z_BOOST = 3.2;
+const CAMERA_PORTRAIT_Z_BOOST_MOBILE = 0.9;
 const CAMERA_SCROLL_Z = 4.5;
 const CAMERA_SCROLL_Y = -1.4;
 const CAMERA_DAMP = 2.6;
@@ -30,6 +32,9 @@ const ROTATION_MOUSE_Y = 0.22;
 const ROTATION_MOUSE_X = 0.12;
 const ROTATION_SCROLL_Z = 0.4;
 const GROUP_BASE_TILT_Z = -0.12;
+/** Portrait phones: ribbons run diagonally so more of each stream crosses the narrow screen. */
+const GROUP_TILT_Z_PORTRAIT = -0.62;
+const PORTRAIT_ASPECT = 1;
 const MOUSE_PLANE_DEPTH_FACTOR = 0.9;
 const MOUSE_LERP_RATE = 6;
 
@@ -37,17 +42,33 @@ const INTRO_DURATION_S = 3.2;
 const MAX_DELTA_S = 0.05;
 
 const RIBBONS_DESKTOP = 9;
-const RIBBONS_MOBILE = 5;
+const RIBBONS_MOBILE = 6;
 const PARTICLES_PER_RIBBON_DESKTOP = 5600;
-const PARTICLES_PER_RIBBON_MOBILE = 1500;
+const PARTICLES_PER_RIBBON_MOBILE = 2600;
 const DUST_DESKTOP = 520;
-const DUST_MOBILE = 160;
+const DUST_MOBILE = 220;
 const DUST_SPREAD_X = 22;
 const DUST_SPREAD_Y = 11;
 const DUST_SPREAD_Z = 9;
 
 const POINT_SIZE_DESKTOP = 46;
-const POINT_SIZE_MOBILE = 36;
+const POINT_SIZE_MOBILE = 44;
+/** Streams are packed into a shorter span on phones so (almost) every particle is on screen. */
+const RIBBON_LENGTH_DESKTOP = 22;
+const RIBBON_LENGTH_MOBILE = 12;
+/** No bloom pass on phones, so particles are brightened instead. */
+const ALPHA_BOOST_DESKTOP = 1;
+const ALPHA_BOOST_MOBILE = 1.9;
+
+/* touch: the finger acts like the desktop cursor; when idle a soft virtual pointer drifts */
+const IDLE_AFTER_MS = 1800;
+const IDLE_DRIFT_X = 0.6;
+const IDLE_DRIFT_Y = 0.32;
+const IDLE_DRIFT_SPEED_X = 0.42;
+const IDLE_DRIFT_SPEED_Y = 0.31;
+const IDLE_DRIFT_PHASE_Y = 1.3;
+const IDLE_DRIFT_LERP = 1.6;
+
 const DUST_SIZE_FACTOR = 0.55;
 
 const BLOOM_INTENSITY = 1.15;
@@ -76,6 +97,8 @@ const vertexShader = /* glsl */ `
   uniform vec3 uColorA;
   uniform vec3 uColorB;
   uniform float uIsDust;
+  uniform float uLength;
+  uniform float uAlphaBoost;
 
   attribute float aT;
   attribute float aRibbon;
@@ -86,7 +109,6 @@ const vertexShader = /* glsl */ `
 
   const float PI = 3.14159265;
   const float TAU = 6.2831853;
-  const float LENGTH = 22.0;
   const float FLOW_SPEED = 0.018;
   const float FLOW_SPEED_SPREAD = 0.014;
   const float STACK_HEIGHT = 3.2;
@@ -107,7 +129,7 @@ const vertexShader = /* glsl */ `
     float r = aRibbon;
     float speed = FLOW_SPEED + fract(r * 7.13) * FLOW_SPEED_SPREAD;
     float s = fract(aT + uTime * speed);
-    float x = (s - 0.5) * LENGTH;
+    float x = (s - 0.5) * uLength;
 
     vec3 center = ribbonCenter(x, r, uTime);
 
@@ -154,7 +176,7 @@ const vertexShader = /* glsl */ `
 
     float scrollFade = 1.0 - uProgress * 0.9;
     float baseAlpha = uIsDust > 0.5 ? 0.35 : 0.5;
-    vAlpha = taper * uIntro * (0.35 + 0.65 * aSeed.z) * scrollFade * baseAlpha;
+    vAlpha = taper * uIntro * (0.35 + 0.65 * aSeed.z) * scrollFade * baseAlpha * uAlphaBoost;
   }
 `;
 
@@ -278,11 +300,13 @@ function Ribbons({ isMobile }: { isMobile: boolean }) {
       uIntro: { value: 0 },
       uPixelRatio: { value: 1 },
       uSize: { value: baseSize },
+      uLength: { value: isMobile ? RIBBON_LENGTH_MOBILE : RIBBON_LENGTH_DESKTOP },
+      uAlphaBoost: { value: isMobile ? ALPHA_BOOST_MOBILE : ALPHA_BOOST_DESKTOP },
       uMouse: { value: new THREE.Vector2(100, 100) },
       uColorA: { value: new THREE.Color(COLOR_LIME) },
       uColorB: { value: new THREE.Color(COLOR_TEAL) },
     }),
-    [baseSize],
+    [baseSize, isMobile],
   );
   const ribbonUniforms = useMemo(
     () => ({ ...sharedUniforms, uIsDust: { value: 0 } }),
@@ -297,15 +321,43 @@ function Ribbons({ isMobile }: { isMobile: boolean }) {
     [sharedUniforms, baseSize],
   );
 
+  const lastInteractionMs = useRef(0);
+  const touching = useRef(false);
+
   useEffect(() => {
-    const onPointerMove = (event: PointerEvent): void => {
+    const setFromPoint = (clientX: number, clientY: number): void => {
       mouseNdc.current.set(
-        (event.clientX / window.innerWidth) * 2 - 1,
-        -((event.clientY / window.innerHeight) * 2 - 1),
+        (clientX / window.innerWidth) * 2 - 1,
+        -((clientY / window.innerHeight) * 2 - 1),
       );
+      lastInteractionMs.current = performance.now();
+    };
+    const onPointerMove = (event: PointerEvent): void => {
+      if (event.pointerType === 'touch') return; // touch is handled below (keeps firing while the page scrolls)
+      setFromPoint(event.clientX, event.clientY);
+    };
+    const onTouch = (event: TouchEvent): void => {
+      const touch = event.touches[0];
+      if (!touch) return;
+      touching.current = true;
+      setFromPoint(touch.clientX, touch.clientY);
+    };
+    const onTouchEnd = (): void => {
+      touching.current = false;
+      lastInteractionMs.current = performance.now();
     };
     window.addEventListener('pointermove', onPointerMove, { passive: true });
-    return () => window.removeEventListener('pointermove', onPointerMove);
+    window.addEventListener('touchstart', onTouch, { passive: true });
+    window.addEventListener('touchmove', onTouch, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('touchstart', onTouch);
+      window.removeEventListener('touchmove', onTouch);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
+    };
   }, []);
 
   useFrame((state, rawDelta) => {
@@ -317,7 +369,18 @@ function Ribbons({ isMobile }: { isMobile: boolean }) {
       1,
     );
     const aspect = size.width / Math.max(size.height, 1);
-    const portraitBoost = aspect < 1 ? (1 - aspect) * CAMERA_PORTRAIT_Z_BOOST : 0;
+    const isPortrait = aspect < PORTRAIT_ASPECT;
+    const portraitBoost = isPortrait
+      ? (PORTRAIT_ASPECT - aspect) * (isMobile ? CAMERA_PORTRAIT_Z_BOOST_MOBILE : CAMERA_PORTRAIT_Z_BOOST)
+      : 0;
+
+    // phones: after a pause the virtual pointer drifts on its own so the streams keep breathing
+    if (isMobile && !touching.current && performance.now() - lastInteractionMs.current > IDLE_AFTER_MS) {
+      const driftX = Math.sin(elapsed * IDLE_DRIFT_SPEED_X) * IDLE_DRIFT_X;
+      const driftY = Math.sin(elapsed * IDLE_DRIFT_SPEED_Y + IDLE_DRIFT_PHASE_Y) * IDLE_DRIFT_Y;
+      mouseNdc.current.x = THREE.MathUtils.damp(mouseNdc.current.x, driftX, IDLE_DRIFT_LERP, delta);
+      mouseNdc.current.y = THREE.MathUtils.damp(mouseNdc.current.y, driftY, IDLE_DRIFT_LERP, delta);
+    }
 
     const uniformSets = [ribbonUniforms, dustUniforms];
     const introProgress = THREE.MathUtils.clamp(elapsed / INTRO_DURATION_S, 0, 1);
@@ -372,7 +435,7 @@ function Ribbons({ isMobile }: { isMobile: boolean }) {
       );
       group.rotation.z = THREE.MathUtils.damp(
         group.rotation.z,
-        GROUP_BASE_TILT_Z + scrollProgress * ROTATION_SCROLL_Z,
+        (isMobile && isPortrait ? GROUP_TILT_Z_PORTRAIT : GROUP_BASE_TILT_Z) + scrollProgress * ROTATION_SCROLL_Z,
         ROTATION_DAMP,
         delta,
       );
@@ -461,7 +524,7 @@ export default function RibbonScene({ onUnavailable, onReady }: RibbonSceneProps
       onUnavailable?.();
       return;
     }
-    setIsMobile(window.matchMedia(`(max-width: ${MOBILE_MAX_WIDTH_PX}px)`).matches);
+    setIsMobile(window.matchMedia(MOBILE_TIER_QUERY).matches);
   }, [onUnavailable]);
 
   // pause rendering while the hero is off-screen
