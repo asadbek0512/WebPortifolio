@@ -150,7 +150,16 @@
       "too_long": "That is too long.",
       "invalid_email": "Enter a valid email address.",
       "invalid": "Please remove unsupported characters."
-    }
+    },
+    "instagram": "Instagram"
+  },
+  "social": {
+    "label": "Social links",
+    "telegram_aria": "Telegram profile",
+    "instagram_aria": "Instagram profile",
+    "linkedin_aria": "LinkedIn profile",
+    "github_aria": "GitHub profile",
+    "email_aria": "Send an email"
   },
   "languages": {
     "en": "English",

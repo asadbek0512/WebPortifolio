@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { CONTACT_LINKS } from '@/data/contact';
 import Logo from '@/components/Logo';
-import SocialIcon from '@/components/SocialIcons';
+import { SocialButton } from '@/components/SocialLinks';
 import { scrollToTarget } from '@/components/SmoothScroll';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 
@@ -80,14 +80,7 @@ export default function Footer() {
           <ul className="flex gap-2.5">
             {CONTACT_LINKS.map((link) => (
               <li key={link.id} className="shrink-0">
-                <a
-                  href={link.href}
-                  {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                  aria-label={t(link.labelKey)}
-                  className={`glass press flex h-11 w-11 items-center justify-center rounded-full text-ink/80 transition-[color,border-color,box-shadow] duration-300 hover:border-accent/60 hover:text-accent hover:shadow-accent-glow ${FOCUS_RING}`}
-                >
-                  <SocialIcon id={link.id} className="h-[18px] w-[18px]" />
-                </a>
+                <SocialButton link={link} className={`h-11 w-11 ${FOCUS_RING}`} iconClassName="h-[18px] w-[18px]" />
               </li>
             ))}
           </ul>

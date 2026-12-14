@@ -7,7 +7,7 @@ import type { ThreeEvent } from '@react-three/fiber';
 import { Html, PerformanceMonitor } from '@react-three/drei';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import * as THREE from 'three';
-import { TECH_CATEGORIES, TECH_ENTRIES, TECH_STACK, getMonogram } from '@/data/techStack';
+import { TECH_CATEGORIES, TECH_ENTRIES, TECH_STACK, getMonogram, makeEntry } from '@/data/techStack';
 import type { TechCategory, TechEntry } from '@/data/techStack';
 import { usePageVisible } from '@/hooks/usePageVisible';
 
@@ -74,6 +74,11 @@ const ATLAS_COLUMNS = 8;
 const ATLAS_CELL_PX = 128;
 const ATLAS_FONT_PX = 46;
 const ATLAS_ANISOTROPY = 4;
+const ATLAS_LOGO_SCALE = 0.62;
+const ATLAS_PLATE_SCALE = 0.82;
+const ATLAS_PLATE_RADIUS_RATIO = 0.22;
+const ATLAS_PLATE_COLOR = '#F2F5F0';
+const ATLAS_MONOGRAM_COLOR = '#C6FF3D';
 const ATLAS_FONT = `700 ${ATLAS_FONT_PX}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif`;
 
 // post fx
@@ -121,7 +126,7 @@ function buildLayout(): { slots: Slot[]; islands: IslandInfo[] } {
       const column = index % columns;
       const row = Math.floor(index / columns);
       slots.push({
-        entry: { key: `${category}:${name}`, name, category },
+        entry: makeEntry(category, name),
         x: centerX + (column - (columns - 1) / 2) * TILE_PITCH,
         z: centerZ + (row - (rows - 1) / 2) * TILE_PITCH,
         atlasIndex: UNIQUE_NAMES.indexOf(name),
@@ -143,34 +148,97 @@ const LAYOUT = buildLayout();
 
 /* ───────────────────────── glyph atlas ───────────────────────── */
 
+const UNIQUE_ENTRIES: readonly TechEntry[] = UNIQUE_NAMES.map(
+  (name) => TECH_ENTRIES.find((entry) => entry.name === name) ?? TECH_ENTRIES[0],
+);
+
+const logoCache = new Map<string, Promise<HTMLImageElement | null>>();
+
+/** Loads an SVG logo once; resolves to `null` when it cannot be decoded (monogram stays). */
+function loadLogo(src: string): Promise<HTMLImageElement | null> {
+  const cached = logoCache.get(src);
+  if (cached) return cached;
+  const promise = new Promise<HTMLImageElement | null>((resolve) => {
+    const image = new Image();
+    image.decoding = 'async';
+    image.onload = () => resolve(image.naturalWidth > 0 ? image : null);
+    image.onerror = () => resolve(null);
+    image.src = src;
+  });
+  logoCache.set(src, promise);
+  return promise;
+}
+
+function cellOrigin(index: number): [number, number] {
+  return [(index % ATLAS_COLUMNS) * ATLAS_CELL_PX, Math.floor(index / ATLAS_COLUMNS) * ATLAS_CELL_PX];
+}
+
+function drawMonogram(context: CanvasRenderingContext2D, index: number, name: string): void {
+  const [x, y] = cellOrigin(index);
+  context.clearRect(x, y, ATLAS_CELL_PX, ATLAS_CELL_PX);
+  context.fillStyle = ATLAS_MONOGRAM_COLOR;
+  context.font = ATLAS_FONT;
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillText(getMonogram(name), x + ATLAS_CELL_PX / 2, y + ATLAS_CELL_PX / 2, ATLAS_CELL_PX * CAP_INSET);
+}
+
+function drawLogo(
+  context: CanvasRenderingContext2D,
+  index: number,
+  image: HTMLImageElement,
+  plate: TechEntry['plate'],
+): void {
+  const [x, y] = cellOrigin(index);
+  const center = ATLAS_CELL_PX / 2;
+  context.clearRect(x, y, ATLAS_CELL_PX, ATLAS_CELL_PX);
+  if (plate === 'light') {
+    const plateSize = ATLAS_CELL_PX * ATLAS_PLATE_SCALE;
+    context.fillStyle = ATLAS_PLATE_COLOR;
+    context.beginPath();
+    context.roundRect(
+      x + center - plateSize / 2,
+      y + center - plateSize / 2,
+      plateSize,
+      plateSize,
+      plateSize * ATLAS_PLATE_RADIUS_RATIO,
+    );
+    context.fill();
+  }
+  const size = ATLAS_CELL_PX * (plate === 'light' ? ATLAS_LOGO_SCALE * ATLAS_PLATE_SCALE : ATLAS_LOGO_SCALE);
+  context.drawImage(image, x + center - size / 2, y + center - size / 2, size, size);
+}
+
+/**
+ * Colour atlas: one cell per technology. Starts with monograms, then swaps in each brand logo
+ * as its SVG finishes loading (a failed logo keeps its monogram).
+ */
 function createGlyphAtlas(): THREE.CanvasTexture {
   const rows = Math.ceil(UNIQUE_NAMES.length / ATLAS_COLUMNS);
   const canvas = document.createElement('canvas');
   canvas.width = ATLAS_COLUMNS * ATLAS_CELL_PX;
   canvas.height = rows * ATLAS_CELL_PX;
   const context = canvas.getContext('2d');
-  if (context) {
-    context.fillStyle = '#000';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = '#fff';
-    context.font = ATLAS_FONT;
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    UNIQUE_NAMES.forEach((name, index) => {
-      const column = index % ATLAS_COLUMNS;
-      const row = Math.floor(index / ATLAS_COLUMNS);
-      context.fillText(
-        getMonogram(name),
-        (column + 0.5) * ATLAS_CELL_PX,
-        (row + 0.5) * ATLAS_CELL_PX,
-        ATLAS_CELL_PX * CAP_INSET,
-      );
-    });
-  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.anisotropy = ATLAS_ANISOTROPY;
   texture.colorSpace = THREE.NoColorSpace;
+  texture.premultiplyAlpha = true;
+  if (!context) return texture;
+
+  let disposed = false;
+  texture.addEventListener('dispose', () => {
+    disposed = true;
+  });
+  UNIQUE_ENTRIES.forEach((entry, index) => drawMonogram(context, index, entry.name));
   texture.needsUpdate = true;
+
+  UNIQUE_ENTRIES.forEach((entry, index) => {
+    void loadLogo(entry.icon).then((image) => {
+      if (!image || disposed) return;
+      drawLogo(context, index, image, entry.plate);
+      texture.needsUpdate = true;
+    });
+  });
   return texture;
 }
 
@@ -201,13 +269,14 @@ const capFragmentShader = /* glsl */ `
   varying float vGlow;
 
   void main() {
-    float glyph = texture2D(uAtlas, (vCell + vUv) / uGrid).r;
+    vec4 logo = texture2D(uAtlas, (vCell + vUv) / uGrid);
     vec2 edgeDist = min(vUv, 1.0 - vUv);
     float edge = 1.0 - smoothstep(0.0, 0.045, min(edgeDist.x, edgeDist.y));
     vec3 color = uBase;
     color += uLime * 0.07 * (0.4 + vGlow);
     color += uLime * edge * (0.38 + vGlow * 1.6);
-    color += uLime * glyph * (0.78 + vGlow * 2.4);
+    // atlas is premultiplied: cut a hole for the logo, then add its colours on top
+    color = color * (1.0 - logo.a) + logo.rgb * (0.86 + vGlow * 0.5);
     gl_FragColor = vec4(color, 1.0);
   }
 `;

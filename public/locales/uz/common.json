@@ -150,7 +150,16 @@
       "too_long": "Matn juda uzun.",
       "invalid_email": "To'g'ri email manzilini kiriting.",
       "invalid": "Yaroqsiz belgilar mavjud."
-    }
+    },
+    "instagram": "Instagram"
+  },
+  "social": {
+    "label": "Ijtimoiy tarmoqlar",
+    "telegram_aria": "Telegram profili",
+    "instagram_aria": "Instagram profili",
+    "linkedin_aria": "LinkedIn profili",
+    "github_aria": "GitHub profili",
+    "email_aria": "Email yuborish"
   },
   "languages": {
     "en": "English",

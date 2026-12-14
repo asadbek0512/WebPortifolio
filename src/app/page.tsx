@@ -8,6 +8,7 @@ import Education from '@/components/Education';
 import Contact from '@/components/Contact';
 import Footer from '@/components/Footer';
 import SmoothScroll from '@/components/SmoothScroll';
+import { SocialDock } from '@/components/SocialLinks';
 import { MAIN_CONTENT_ID } from '@/lib/siteConfig';
 
 export default function Home() {
@@ -24,6 +25,7 @@ export default function Home() {
         <Contact />
       </main>
       <Footer />
+      <SocialDock />
     </SmoothScroll>
   );
 }

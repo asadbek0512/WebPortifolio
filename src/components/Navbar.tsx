@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import Logo from '@/components/Logo';
-import SocialIcon from '@/components/SocialIcons';
+import { SocialButton } from '@/components/SocialLinks';
 import { CONTACT_LINKS } from '@/data/contact';
 import { scrollToTarget, setScrollLocked } from '@/components/SmoothScroll';
 
@@ -317,14 +317,7 @@ export default function Navbar() {
             <ul className="mt-8 flex items-center justify-center gap-3 pt-2">
               {CONTACT_LINKS.map((link) => (
                 <li key={link.id}>
-                  <a
-                    href={link.href}
-                    {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                    aria-label={t(link.labelKey)}
-                    className={`press glass flex h-12 w-12 items-center justify-center rounded-full text-ink/85 ${FOCUS_RING_SHEET}`}
-                  >
-                    <SocialIcon id={link.id} className="h-5 w-5" />
-                  </a>
+                  <SocialButton link={link} className={`h-12 w-12 ${FOCUS_RING_SHEET}`} iconClassName="h-5 w-5" />
                 </li>
               ))}
             </ul>

@@ -150,7 +150,16 @@
       "too_long": "내용이 너무 깁니다.",
       "invalid_email": "올바른 이메일 주소를 입력해 주세요.",
       "invalid": "허용되지 않는 문자가 있습니다."
-    }
+    },
+    "instagram": "인스타그램"
+  },
+  "social": {
+    "label": "소셜 링크",
+    "telegram_aria": "텔레그램 프로필",
+    "instagram_aria": "인스타그램 프로필",
+    "linkedin_aria": "링크드인 프로필",
+    "github_aria": "깃허브 프로필",
+    "email_aria": "이메일 보내기"
   },
   "languages": {
     "en": "English",

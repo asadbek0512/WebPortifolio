@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { motion, useInView, useReducedMotion, useScroll } from 'framer-motion';
@@ -8,11 +9,11 @@ import type { Variants } from 'framer-motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import {
-  INVERTED_ICONS,
+  TECH_BRANDS,
   TECH_CATEGORIES,
-  TECH_ICON_FILES,
   TECH_STACK,
   getMonogram,
+  getTechIconSrc,
 } from '@/data/techStack';
 import type { TechCategory } from '@/data/techStack';
 
@@ -250,24 +251,34 @@ const chipVariants: Variants = {
 };
 
 function TechChip({ name }: { name: string }) {
-  const iconFile = TECH_ICON_FILES[name];
+  const [iconFailed, setIconFailed] = useState(false);
+  const brand = TECH_BRANDS[name];
+  const onLight = brand.plate === 'light';
+  const chipStyle = { '--brand': brand.brandColor } as CSSProperties;
   return (
     <motion.li
       variants={chipVariants}
-      className="glass press group flex min-h-[5.25rem] flex-col items-center justify-center gap-2 rounded-2xl px-1.5 py-3 break-words text-center text-[13px] font-medium leading-tight text-ink/85 transition-[border-color,box-shadow,color,transform] duration-300 hover:border-accent/60 hover:text-ink hover:shadow-accent-glow active:border-accent/60 md:inline-flex md:min-h-0 md:flex-row md:justify-start md:gap-2.5 md:rounded-full md:py-1.5 md:pl-2 md:pr-3.5 md:text-left"
+      style={chipStyle}
+      className="glass press group flex min-h-[5.25rem] flex-col items-center justify-center gap-2 rounded-2xl px-1.5 py-3 break-words text-center text-[13px] font-medium leading-tight text-ink/85 transition-[border-color,box-shadow,color,transform] duration-300 hover:border-[var(--brand)] hover:text-ink hover:shadow-[0_0_22px_-6px_var(--brand)] active:border-[var(--brand)] md:inline-flex md:min-h-0 md:flex-row md:justify-start md:gap-2.5 md:rounded-full md:py-1.5 md:pl-2 md:pr-3.5 md:text-left"
     >
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[11px] font-bold tracking-tight text-accent md:h-6 md:w-6 md:text-[10px]">
-        {iconFile ? (
+      <span
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tracking-tight text-accent transition-transform duration-300 group-hover:scale-110 md:h-8 md:w-8 md:text-[10px] ${
+          onLight && !iconFailed ? 'bg-white' : 'bg-white/[0.06]'
+        }`}
+      >
+        {iconFailed ? (
+          getMonogram(name)
+        ) : (
           <Image
-            src={`/icons/${iconFile}.png`}
+            src={getTechIconSrc(name)}
             width={ICON_SIZE_PX}
             height={ICON_SIZE_PX}
             alt=""
             unoptimized
-            className={`h-[22px] w-[22px] object-contain md:h-[18px] md:w-[18px] ${INVERTED_ICONS.has(name) ? 'invert' : ''}`}
+            loading="lazy"
+            onError={() => setIconFailed(true)}
+            className="h-6 w-6 object-contain md:h-5 md:w-5"
           />
-        ) : (
-          getMonogram(name)
         )}
       </span>
       {name}

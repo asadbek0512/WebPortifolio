@@ -9,6 +9,7 @@ import { CONTACT_EMAIL, CONTACT_LINKS } from '@/data/contact';
 import { CONTACT_FIELDS, CONTACT_LIMITS, hasErrors, validateContact } from '@/lib/contactValidation';
 import type { ContactErrorCode, ContactErrors, ContactField, ContactInput } from '@/lib/contactValidation';
 import SocialIcon from '@/components/SocialIcons';
+import { SocialCards } from '@/components/SocialLinks';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -324,7 +325,7 @@ export default function Contact() {
                     {t('contact.direct_title')}
                   </p>
                   <ul className="grid gap-2.5">
-                    {CONTACT_LINKS.map((link) => (
+                    {CONTACT_LINKS.filter((link) => link.id === 'email').map((link) => (
                       <li key={link.id}>
                         <a
                           href={link.href}
@@ -347,6 +348,9 @@ export default function Contact() {
                       </li>
                     ))}
                   </ul>
+                  <div className="mt-2.5">
+                    <SocialCards />
+                  </div>
                 </motion.div>
               </motion.div>
 
