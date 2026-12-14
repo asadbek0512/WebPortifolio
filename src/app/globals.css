@@ -14,6 +14,38 @@
   --glass-border: rgba(255, 255, 255, 0.09);
 }
 
+/* keyboard focus: one consistent lime ring everywhere */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline-offset: 1px;
+}
+
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: 1rem;
+  z-index: 2000;
+  padding: 0.75rem 1.25rem;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+  font-size: 14px;
+  transform: translateY(-200%);
+  transition: transform 0.2s ease;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
 ::selection {
   background: var(--accent);
   color: var(--bg);
@@ -27,6 +59,7 @@
 
 html {
   font-size: 16px;
+  scroll-padding-top: 5rem;
 }
 
 /* Lenis owns smooth scrolling */
@@ -101,65 +134,6 @@ body {
   letter-spacing: -0.01em;
 }
 
-/* Gold Divider Line */
-.gold-divider {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-}
-
-.gold-divider::before,
-.gold-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #C9A84C, transparent);
-}
-
-/* Shimmer Effect */
-@keyframes shimmer {
-  0% {
-    background-position: -1000px 0;
-  }
-  100% {
-    background-position: 1000px 0;
-  }
-}
-
-.shimmer {
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(201, 168, 76, 0.1),
-    transparent
-  );
-  background-size: 1000px 100%;
-  animation: shimmer 2s infinite;
-}
-
-/* Gold Glow Animation */
-@keyframes goldPulse {
-  0%, 100% {
-    box-shadow: 0 0 20px rgba(201, 168, 76, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 40px rgba(201, 168, 76, 0.8);
-  }
-}
-
-.gold-pulse {
-  animation: goldPulse 2s ease-in-out infinite;
-}
-
-/* Line Clamp Utility */
-.line-clamp-3 {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
 /* Fluid typography */
 h1 {
   font-size: clamp(2rem, 5vw, 4.5rem);
@@ -181,13 +155,18 @@ h3 {
   }
 }
 
-/* Smooth image loading */
-img {
-  image-rendering: -webkit-optimize-contrast;
-}
-
 /* Prevent text size adjustment on orientation change */
 html {
   -webkit-text-size-adjust: 100%;
   -ms-text-size-adjust: 100%;
+}
+
+/* motion preferences: CSS-driven intros and decorative loops stand down */
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-rise,
+  .animate-hero-line,
+  .animate-scroll-hint,
+  .animate-pulse-dot {
+    animation: none !important;
+  }
 }

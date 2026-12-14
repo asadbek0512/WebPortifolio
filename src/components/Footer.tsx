@@ -49,7 +49,7 @@ export default function Footer() {
             <a
               href={TOP_TARGET}
               onClick={(event) => handleNavClick(event, TOP_TARGET)}
-              aria-label={t('nav.home')}
+              aria-label={`AK — ${t('nav.home')}`}
               className={`inline-block rounded-md ${FOCUS_RING}`}
             >
               <Logo size="sm" />

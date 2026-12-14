@@ -22,7 +22,8 @@ export default function Logo({ size = "md" }: LogoProps) {
       viewBox="0 0 190 82"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      aria-label="AK Logo"
+      aria-hidden="true"
+      focusable="false"
     >
       <rect x="1" y="1" width="188" height="80" rx="7"
         stroke={ACCENT} strokeWidth="1.2" opacity="0.4"/>

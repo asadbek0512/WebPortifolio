@@ -15,9 +15,10 @@ interface LanguageSwitcherProps {
 }
 
 export default function LanguageSwitcher({ variant = 'default' }: LanguageSwitcherProps) {
-  const { locale, setLocale } = useLanguage();
+  const { locale, setLocale, t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const isSmall = variant === 'small';
 
@@ -28,12 +29,21 @@ export default function LanguageSwitcher({ variant = 'default' }: LanguageSwitch
       }
     };
 
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
     }
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen]);
 
@@ -48,13 +58,17 @@ export default function LanguageSwitcher({ variant = 'default' }: LanguageSwitch
     <div className="relative" ref={dropdownRef}>
       {/* Language Button */}
       <button
+        ref={triggerRef}
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        aria-haspopup="true"
         className={`flex items-center gap-2 rounded-full glass border-white/10 text-ink/85 hover:border-accent/60 hover:text-accent transition-all duration-300 ${
           isSmall ? 'px-2.5 py-1.5' : 'px-3 py-2'
         }`}
-        aria-label="Select language"
+        aria-label={`${t('languages.select')}: ${currentLangData.name}`}
       >
-        <span className={isSmall ? 'text-lg' : 'text-xl'}>{currentLangData.flag}</span>
+        <span className={isSmall ? 'text-lg' : 'text-xl'} aria-hidden="true">{currentLangData.flag}</span>
         <span className={`font-body font-semibold hidden sm:block ${isSmall ? 'text-xs' : 'text-sm'}`}>
           {currentLangData.name}
         </span>
@@ -63,6 +77,7 @@ export default function LanguageSwitcher({ variant = 'default' }: LanguageSwitch
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
+          aria-hidden="true"
         >
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
         </svg>
@@ -83,6 +98,9 @@ export default function LanguageSwitcher({ variant = 'default' }: LanguageSwitch
             {languages.map((lang, index) => (
               <button
                 key={lang.code}
+                type="button"
+                lang={lang.code === 'kr' ? 'ko' : lang.code}
+                aria-pressed={locale === lang.code}
                 onClick={() => handleLanguageChange(lang.code)}
                 className={`w-full flex items-center gap-2 px-4 py-2.5 transition-colors hover:bg-white/[0.06] ${
                   isSmall ? 'text-xs' : 'text-sm'
@@ -90,10 +108,10 @@ export default function LanguageSwitcher({ variant = 'default' }: LanguageSwitch
                   locale === lang.code ? 'text-accent' : 'text-ink'
                 } ${index < languages.length - 1 ? 'border-b border-white/[0.06]' : ''}`}
               >
-                <span className={isSmall ? 'text-base' : 'text-xl'}>{lang.flag}</span>
+                <span className={isSmall ? 'text-base' : 'text-xl'} aria-hidden="true">{lang.flag}</span>
                 <span className="font-body">{lang.name}</span>
                 {locale === lang.code && (
-                  <svg className={`text-accent ${isSmall ? 'w-3 h-3' : 'w-4 h-4'}`} fill="currentColor" viewBox="0 0 20 20">
+                  <svg className={`text-accent ${isSmall ? 'w-3 h-3' : 'w-4 h-4'}`} fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                   </svg>
                 )}

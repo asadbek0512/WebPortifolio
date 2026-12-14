@@ -3,17 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
-import type { Variants } from 'framer-motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { scrollToTarget } from '@/components/SmoothScroll';
+import { useIdleAfterLoad } from '@/hooks/useIdleAfterLoad';
 
 const RibbonScene = dynamic(() => import('@/components/RibbonScene'), { ssr: false });
 
 const INTRO_DELAY_S = 0.35;
 const STAGGER_S = 0.13;
-const LINE_DURATION_S = 1.1;
-const ITEM_DURATION_S = 0.9;
-const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const SCROLL_FADE_END = 0.7;
 const SCROLL_LIFT_PX = -90;
 const SCROLL_BLUR_PX = 10;
@@ -37,25 +34,10 @@ const SOCIAL_LINKS = [
   },
 ] as const;
 
-const containerVariants: Variants = {
-  hidden: {},
-  visible: { transition: { staggerChildren: STAGGER_S, delayChildren: INTRO_DELAY_S } },
-};
-
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 28, filter: 'blur(8px)' },
-  visible: {
-    opacity: 1,
-    y: 0,
-    filter: 'blur(0px)',
-    transition: { duration: ITEM_DURATION_S, ease: EASE_OUT_EXPO },
-  },
-};
-
-const lineVariants: Variants = {
-  hidden: { y: '110%' },
-  visible: { y: '0%', transition: { duration: LINE_DURATION_S, ease: EASE_OUT_EXPO } },
-};
+/** CSS-driven intro (see `hero-rise` / `hero-line` keyframes): visible without waiting for hydration. */
+function introDelay(index: number): { animationDelay: string } {
+  return { animationDelay: `${INTRO_DELAY_S + index * STAGGER_S}s` };
+}
 
 export default function Hero() {
   const { t } = useLanguage();
@@ -84,7 +66,8 @@ export default function Hero() {
   useEffect(() => {
     setCanAnimate(prefersReducedMotion === false);
   }, [prefersReducedMotion]);
-  const showScene = canAnimate && !webGlFailed;
+  const idleAfterLoad = useIdleAfterLoad();
+  const showScene = canAnimate && idleAfterLoad && !webGlFailed;
 
   return (
     <section
@@ -131,53 +114,48 @@ export default function Hero() {
         style={{ opacity: contentOpacity, y: contentY, filter: contentBlur }}
         className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center text-center"
       >
-        <motion.div
-          className="flex w-full flex-col items-center"
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-        >
-          <motion.div
-            variants={itemVariants}
-            className="glass mb-8 inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-[12px] font-medium tracking-wide text-ink/80"
+        <div className="flex w-full flex-col items-center">
+          <div
+            style={introDelay(0)}
+            className="animate-hero-rise glass mb-8 inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-[12px] font-medium tracking-wide text-ink/80"
           >
             <span className="relative flex h-2 w-2">
               <span className="absolute inset-0 animate-pulse-dot rounded-full bg-accent" />
               <span className="relative h-2 w-2 rounded-full bg-accent" />
             </span>
             {t('hero.status')}
-          </motion.div>
+          </div>
 
-          <motion.p
-            variants={itemVariants}
-            className="mb-5 text-[12px] font-medium uppercase tracking-[0.32em] text-ink/65"
+          <p
+            style={introDelay(1)}
+            className="animate-hero-rise mb-5 text-[12px] font-medium uppercase tracking-[0.32em] text-ink/65"
           >
             {t('hero.title_first')} {t('hero.title_last')} · {t('hero.subtitle')}
-          </motion.p>
+          </p>
 
           <h1 className="font-sans text-[clamp(2.6rem,8.2vw,7rem)] font-semibold leading-[0.98] tracking-[-0.035em] text-ink">
             <span className="block overflow-hidden pb-[0.12em]">
-              <motion.span className="block" variants={lineVariants}>
+              <span className="animate-hero-line block" style={introDelay(2)}>
                 {t('hero.headline_pre')}
-              </motion.span>
+              </span>
             </span>
             <span className="block overflow-hidden pb-[0.14em]">
-              <motion.span className="serif-accent block text-gradient-accent" variants={lineVariants}>
+              <span className="animate-hero-line serif-accent block text-gradient-accent" style={introDelay(3)}>
                 {t('hero.headline_accent')}
-              </motion.span>
+              </span>
             </span>
           </h1>
 
-          <motion.p
-            variants={itemVariants}
-            className="mt-7 max-w-xl text-[15px] leading-relaxed text-ink/80 md:text-[17px]"
+          <p
+            style={introDelay(4)}
+            className="animate-hero-rise mt-7 max-w-xl text-[15px] leading-relaxed text-ink/80 md:text-[17px]"
           >
             {t('hero.tagline')}
-          </motion.p>
+          </p>
 
-          <motion.div
-            variants={itemVariants}
-            className="mt-10 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center"
+          <div
+            style={introDelay(5)}
+            className="animate-hero-rise mt-10 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center"
           >
             <a
               href="#contact"
@@ -202,8 +180,8 @@ export default function Hero() {
             >
               {t('hero.cta_secondary')}
             </a>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
       </motion.div>
 
       {/* bottom bar: location · scroll hint · socials */}

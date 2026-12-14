@@ -1,91 +1,87 @@
 # Asadbek Khusanov — Portfolio
 
-Personal portfolio website for Asadbek Khusanov, a Full Stack Developer based in Seoul, South Korea. Built with Next.js 14, 3D visuals, and smooth animations.
+Personal portfolio of Asadbek Khusanov, a full-stack developer based in Seoul, South Korea. A single-page site with a WebGL ribbon hero, a 3D tech-stack scene, a scroll-driven projects gallery, timelines and a contact form that delivers to Telegram. Trilingual: English, Uzbek, Korean.
 
-<!-- <img src="https://raw.githubusercontent.com/asadbek0512/asadbek0512/main/assets/khusanovdev.png" alt="Screenshot" width="100%" />  -->
+Live: [khusanovdev.uz](https://khusanovdev.uz)
 
-## Tech Stack
+## Stack
 
-| Layer | Technology |
-|---|---|
-| Framework | Next.js 14 (App Router) + TypeScript |
-| Styling | Tailwind CSS |
-| Animations | Framer Motion 11 + GSAP 3.12 |
-| 3D | Three.js + React Three Fiber + Drei |
-| Fonts | Cormorant Garamond + Space Mono |
-| i18n | Custom LanguageContext (EN, UZ, KR) |
-| Deploy | VPS + Nginx + PM2 |
+- **Framework:** Next.js 14 (App Router) + TypeScript (strict)
+- **Styling:** Tailwind CSS 3 — near-black `#05070A`, lime `#C6FF3D`, glass surfaces, italic-serif accents
+- **Motion:** Framer Motion 11, GSAP + ScrollTrigger, Lenis smooth scroll
+- **3D:** three.js, React Three Fiber, drei, postprocessing (lazy-loaded, `ssr: false`)
+- **i18n:** custom `LanguageContext` (`en`, `kr`, `uz`), JSON in `public/locales`
+- **SEO:** metadata API, `opengraph-image`, `robots`, `sitemap`, JSON-LD `Person`
 
-## Getting Started
+## Scripts
 
 ```bash
-git clone <repo-url>
-cd Portifolio
-
 npm install
-npm run dev
+npm run dev     # http://localhost:3000
+npm run build   # production build
+npm start       # production server on :5010
+npm run lint    # ESLint (next/core-web-vitals)
+npx tsc --noEmit
 ```
 
-Open [http://localhost:3000](http://localhost:3000)
+## Environment variables
 
-## Features
+Copy `.env.example` to `.env.local`.
 
-**Sections**
-- **Hero** — animated introduction with interactive 3D rotating code cube (desktop only)
-- **About** — personal background, location, and key statistics
-- **Tech Stack** — skills and technologies grid with icons
-- **Projects** — showcase of real-world projects (Zinfurn, ZuhorBooks, LifeOS, Solven) with live links and descriptions
-- **Experience** — work history and professional timeline
-- **Education** — academic background including Bucheon University, South Korea
-- **Contact** — contact form with social links (Email, Telegram, LinkedIn, GitHub, Instagram)
+| Variable | Purpose |
+|---|---|
+| `TELEGRAM_BOT_TOKEN` | Bot token for contact form delivery (server only) |
+| `TELEGRAM_CHAT_ID` | Chat that receives messages (server only) |
+| `NEXT_PUBLIC_SITE_URL` | Public origin for canonical URL, sitemap, robots, Open Graph. Falls back to `https://khusanovdev.uz` |
 
-**Design & UX**
-- Dark theme: `#080808` background, `#C9A84C` gold accent, `#F5F0E8` cream text
-- Animated particle background
-- Custom gold cursor on desktop
-- Smooth scroll navigation with fixed navbar that hides on scroll down
-- All animations triggered on scroll into view (Framer Motion `whileInView`)
-- 3D cube built with React Three Fiber — desktop only, hidden on mobile
+Without the Telegram variables the contact form shows an "email me instead" fallback. Never commit `.env*` files.
 
-**Multilingual**
-- English, Uzbek, Korean
-- Language preference saved in `localStorage`
-- Instant switch with no page reload
-
-**Downloads**
-- Portfolio PDF
-- Resume PDF
-
-## Project Structure
+## Project structure
 
 ```
 src/
 ├── app/
-│   ├── page.tsx            # All sections assembled here
-│   └── globals.css
-├── components/             # One component per section
-│   ├── Hero.tsx
-│   ├── About.tsx
-│   ├── TechStack.tsx
-│   ├── Projects.tsx
-│   ├── Experience.tsx
-│   ├── Education.tsx
-│   ├── Contact.tsx
-│   ├── CodeCube.tsx        # 3D cube (dynamic import, SSR disabled)
-│   ├── ParticlesBackground.tsx
-│   └── CustomCursor.tsx
-└── contexts/
-    └── LanguageContext.tsx # useLanguage() hook
+│   ├── layout.tsx            # fonts, metadata, viewport, JSON-LD, providers, skip link
+│   ├── page.tsx              # section assembly (header/main/footer landmarks)
+│   ├── opengraph-image.tsx   # generated 1200x630 social card
+│   ├── robots.ts, sitemap.ts
+│   ├── not-found.tsx, error.tsx
+│   └── api/contact/route.ts  # contact form -> Telegram (validated, rate limited)
+├── components/               # one component per section + 3D scenes (*Scene.tsx)
+├── contexts/LanguageContext.tsx
+├── data/                     # content: projects, techStack, career, contact
+├── hooks/                    # media query, reduced motion, page visibility, idle-after-load
+└── lib/                      # siteConfig (SEO facts), locales, validation, timeline math
 public/
-├── locales/                # en/, uz/, kr/ translation JSON files
-├── images/                 # Profile, about, project screenshots
-└── files/                  # portfolio.pdf, resume.pdf
+├── locales/{en,kr,uz}/common.json
+├── files/                    # resume.pdf, portfolio.pdf
+├── icons/, projects/         # tech icons, project screenshots
 ```
+
+## Editing content
+
+- **Text / translations:** `public/locales/{en,kr,uz}/common.json`. Keep the three files in sync. English is rendered on the server; other locales load on the client.
+- **Projects:** `src/data/projects.ts` (add screenshots to `public/projects/`).
+- **Tech stack:** `src/data/techStack.ts` (icons in `public/icons/`).
+- **Experience / education:** `src/data/career.ts`.
+- **Contact links:** `src/data/contact.ts`.
+- **SEO facts (name, links, keywords, site URL):** `src/lib/siteConfig.ts`.
+
+## Accessibility and performance notes
+
+- Skip link, landmarks, single `h1`, lime `:focus-visible` rings, ESC/focus-trap mobile menu, active-section nav highlight.
+- `prefers-reduced-motion` disables Lenis, CSS/Framer intros and all WebGL scenes (static fallbacks are used instead).
+- WebGL scenes are separate lazy chunks, mount after load/idle, render only while on screen and while the tab is visible, and drop pixel ratio / post-processing when `PerformanceMonitor` reports a slow device.
 
 ## Deployment
 
-VPS: built with `npm run build`, served via PM2 on port 5010 behind Nginx with SSL.
+**Vercel:** import the repo, set the env vars above, deploy. No extra config needed.
 
-## Live
+**VPS (current setup):**
 
-[https://khusanovdev.uz](https://khusanovdev.uz)
+```bash
+npm install && npm run build
+pm2 start "npm run start" --name=PORTFOLIO   # serves on :5010
+```
+
+Nginx proxies the domain to `127.0.0.1:5010` with SSL (Let's Encrypt). `deploy.sh` automates pull, install, build and start. The contact API route needs a Node runtime, so static export (`next export`) is not supported.

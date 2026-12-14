@@ -1,11 +1,13 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
+import { DEFAULT_LOCALE, HTML_LANG, isLocale } from '@/lib/locales';
+import type { Locale } from '@/lib/locales';
 
-type Locale = 'en' | 'kr' | 'uz';
+export type { Locale };
 
-interface Translations {
-  [key: string]: any;
+export interface Translations {
+  [key: string]: string | Translations;
 }
 
 interface LanguageContextType {
@@ -15,60 +17,91 @@ interface LanguageContextType {
   translations: Translations;
 }
 
+const LOCALE_STORAGE_KEY = 'locale';
+
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>('en');
-  const [translations, setTranslations] = useState<Translations>({});
-  const [isLoaded, setIsLoaded] = useState(false);
+async function fetchTranslations(locale: Locale): Promise<Translations | null> {
+  try {
+    const response = await fetch(`/locales/${locale}/common.json`);
+    if (!response.ok) return null;
+    return (await response.json()) as Translations;
+  } catch (error) {
+    console.error('Failed to load translations:', error);
+    return null;
+  }
+}
 
+interface LanguageProviderProps {
+  children: ReactNode;
+  /** Default-locale (English) strings, rendered on the server so the HTML has real content. */
+  initialTranslations: Translations;
+}
+
+export function LanguageProvider({ children, initialTranslations }: LanguageProviderProps) {
+  const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
+  const [translations, setTranslations] = useState<Translations>(initialTranslations);
+
+  // pick up the saved locale after hydration (keeps server and first client render identical)
   useEffect(() => {
-    const savedLocale = (localStorage.getItem('locale') as Locale) || 'en';
-    setLocaleState(savedLocale);
-    loadTranslations(savedLocale);
+    let cancelled = false;
+    const load = async (): Promise<void> => {
+      let saved: string | null = null;
+      try {
+        saved = localStorage.getItem(LOCALE_STORAGE_KEY);
+      } catch {
+        saved = null;
+      }
+      if (!isLocale(saved) || saved === DEFAULT_LOCALE) return;
+      const data = await fetchTranslations(saved);
+      if (cancelled || !data) return;
+      setLocaleState(saved);
+      setTranslations(data);
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const loadTranslations = async (locale: Locale) => {
+  // keep <html lang> in sync with the active locale
+  useEffect(() => {
+    document.documentElement.lang = HTML_LANG[locale];
+  }, [locale]);
+
+  const setLocale = useCallback((newLocale: Locale): void => {
     try {
-      const response = await fetch(`/locales/${locale}/common.json`, { cache: 'no-store' });
-      const data = await response.json();
-      setTranslations(data);
-      setIsLoaded(true);
-    } catch (error) {
-      console.error('Failed to load translations:', error);
-      setTranslations({});
+      localStorage.setItem(LOCALE_STORAGE_KEY, newLocale);
+    } catch {
+      // storage unavailable — the reload below still applies the choice for this session only
     }
-  };
-
-  const setLocale = (newLocale: Locale) => {
     setLocaleState(newLocale);
-    localStorage.setItem('locale', newLocale);
-    loadTranslations(newLocale);
+    document.documentElement.lang = HTML_LANG[newLocale];
+    // scenes bake translated labels into WebGL textures, so a clean reload keeps everything consistent
     window.location.reload();
-  };
+  }, []);
 
-  const t = (key: string): string => {
-    if (!isLoaded) return '';
-    
-    const keys = key.split('.');
-    let value: any = translations;
-    
-    for (const k of keys) {
-      if (value && typeof value === 'object' && k in value) {
-        value = value[k];
-      } else {
-        return key;
+  const t = useCallback(
+    (key: string): string => {
+      let value: string | Translations = translations;
+      for (const part of key.split('.')) {
+        if (typeof value === 'object' && part in value) {
+          value = value[part];
+        } else {
+          return key;
+        }
       }
-    }
-    
-    return typeof value === 'string' ? value : key;
-  };
-
-  return (
-    <LanguageContext.Provider value={{ locale, setLocale, t, translations }}>
-      {children}
-    </LanguageContext.Provider>
+      return typeof value === 'string' ? value : key;
+    },
+    [translations],
   );
+
+  const contextValue = useMemo(
+    () => ({ locale, setLocale, t, translations }),
+    [locale, setLocale, t, translations],
+  );
+
+  return <LanguageContext.Provider value={contextValue}>{children}</LanguageContext.Provider>;
 }
 
 export function useLanguage() {

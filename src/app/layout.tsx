@@ -1,15 +1,21 @@
-import type { Metadata } from 'next';
-import { Cormorant_Garamond, Space_Mono, Anton, Inter_Tight, Instrument_Serif } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
+import { Space_Mono, Inter_Tight, Instrument_Serif } from 'next/font/google';
 import Providers from '@/components/Providers';
+import SkipLink from '@/components/SkipLink';
+import JsonLd from '@/components/JsonLd';
+import enTranslations from '../../public/locales/en/common.json';
+import type { Translations } from '@/contexts/LanguageContext';
+import {
+  SITE_DESCRIPTION,
+  SITE_KEYWORDS,
+  SITE_NAME,
+  SITE_TITLE,
+  SITE_URL,
+  THEME_COLOR,
+} from '@/lib/siteConfig';
 import './globals.css';
 
-const cormorant = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700'],
-  variable: '--font-cormorant',
-  display: 'swap',
-});
-
+// only the weights/styles the UI actually uses
 const spaceMono = Space_Mono({
   subsets: ['latin'],
   weight: ['400', '700'],
@@ -17,16 +23,9 @@ const spaceMono = Space_Mono({
   display: 'swap',
 });
 
-const anton = Anton({
-  subsets: ['latin'],
-  weight: ['400'],
-  variable: '--font-anton',
-  display: 'swap',
-});
-
 const interTight = Inter_Tight({
   subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-sans',
   display: 'swap',
 });
@@ -34,24 +33,48 @@ const interTight = Inter_Tight({
 const instrumentSerif = Instrument_Serif({
   subsets: ['latin'],
   weight: ['400'],
-  style: ['normal', 'italic'],
+  style: ['italic'],
   variable: '--font-serif',
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'Khusanov',
-  description: 'Professional portfolio of Khusanov Asadbek, a Full Stack Developer based in Seoul, Korea. Specializing in modern web and mobile applications.',
-  keywords: ['Full Stack Developer', 'Web Developer', 'Seoul', 'Korea', 'React', 'Next.js', 'TypeScript'],
-  authors: [{ name: 'Khusanov Asadbek' }],
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: SITE_TITLE,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  keywords: [...SITE_KEYWORDS],
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  applicationName: SITE_NAME,
+  alternates: { canonical: '/' },
   openGraph: {
-    title: 'Khusanov',
-    description: 'Professional portfolio of Khusanov Asadbek, a Full Stack Developer based in Seoul, Korea.',
     type: 'website',
+    url: '/',
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    locale: 'en_US',
+    alternateLocale: ['ko_KR', 'uz_UZ'],
   },
+  twitter: {
+    card: 'summary_large_image',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  robots: { index: true, follow: true },
   icons: {
-    icon: '/favicon.svg',
+    icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: THEME_COLOR,
+  colorScheme: 'dark',
+  width: 'device-width',
+  initialScale: 1,
 };
 
 export default function RootLayout({
@@ -60,9 +83,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${cormorant.variable} ${spaceMono.variable} ${anton.variable} ${interTight.variable} ${instrumentSerif.variable}`}>
+    <html
+      lang="en"
+      className={`${spaceMono.variable} ${interTight.variable} ${instrumentSerif.variable}`}
+    >
       <body className="font-sans bg-bg text-ink antialiased">
-        <Providers>{children}</Providers>
+        <JsonLd />
+        <Providers initialTranslations={enTranslations as Translations}>
+          <SkipLink />
+          {children}
+        </Providers>
       </body>
     </html>
   );

@@ -6,6 +6,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
 import * as THREE from 'three';
+import { usePageVisible } from '@/hooks/usePageVisible';
 
 /* ───────────────────────── constants ───────────────────────── */
 
@@ -452,6 +453,7 @@ export default function RibbonScene({ onUnavailable, onReady }: RibbonSceneProps
   const containerRef = useRef<HTMLDivElement>(null);
   const [isMobile, setIsMobile] = useState<boolean | null>(null);
   const [isActive, setIsActive] = useState(true);
+  const pageVisible = usePageVisible();
   const [dprDegraded, setDprDegraded] = useState(false);
 
   useEffect(() => {
@@ -487,7 +489,7 @@ export default function RibbonScene({ onUnavailable, onReady }: RibbonSceneProps
           <Canvas
             flat
             dpr={dpr}
-            frameloop={isActive ? 'always' : 'never'}
+            frameloop={isActive && pageVisible ? 'always' : 'never'}
             camera={{ fov: CAMERA_FOV, position: [0, 0, CAMERA_BASE_Z], near: 0.1, far: 80 }}
             gl={{
               antialias: false,

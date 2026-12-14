@@ -8,12 +8,13 @@ import Education from '@/components/Education';
 import Contact from '@/components/Contact';
 import Footer from '@/components/Footer';
 import SmoothScroll from '@/components/SmoothScroll';
+import { MAIN_CONTENT_ID } from '@/lib/siteConfig';
 
 export default function Home() {
   return (
     <SmoothScroll>
-      <main className="relative min-h-screen">
-        <Navbar />
+      <Navbar />
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="relative min-h-screen outline-none">
         <Hero />
         <About />
         <TechStack />
@@ -21,8 +22,8 @@ export default function Home() {
         <Experience />
         <Education />
         <Contact />
-        <Footer />
       </main>
+      <Footer />
     </SmoothScroll>
   );
 }

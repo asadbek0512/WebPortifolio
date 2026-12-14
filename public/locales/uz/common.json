@@ -5,7 +5,11 @@
     "projects": "Loyihalar",
     "stack": "Texnologiyalar",
     "experience": "Tajriba",
-    "contact": "Bog'lanish"
+    "contact": "Bog'lanish",
+    "skip_to_content": "Asosiy kontentga o'tish",
+    "menu_open": "Menyuni ochish",
+    "menu_close": "Menyuni yopish",
+    "primary_label": "Asosiy navigatsiya"
   },
   "hero": {
     "title_first": "Xusanov",
@@ -169,5 +173,13 @@
     "full_stack_dev": "Full Stack Dasturchi",
     "seoul_korea": "Seul, Janubiy Koreya",
     "back_to_top": "Yuqoriga"
+  },
+  "errors": {
+    "not_found_title": "Sahifa topilmadi",
+    "not_found_text": "Siz izlayotgan sahifa mavjud emas yoki ko'chirilgan.",
+    "error_title": "Nimadir xato ketdi",
+    "error_text": "Kutilmagan xatolik yuz berdi. Qayta urinib ko'ring yoki bosh sahifaga qayting.",
+    "retry": "Qayta urinish",
+    "back_home": "Bosh sahifaga qaytish"
   }
 }

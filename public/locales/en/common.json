@@ -5,7 +5,11 @@
     "projects": "Projects",
     "stack": "Stack",
     "experience": "Experience",
-    "contact": "Contact"
+    "contact": "Contact",
+    "skip_to_content": "Skip to content",
+    "menu_open": "Open menu",
+    "menu_close": "Close menu",
+    "primary_label": "Main navigation"
   },
   "hero": {
     "title_first": "Khusanov",
@@ -169,5 +173,13 @@
     "full_stack_dev": "Full Stack Developer",
     "seoul_korea": "Seoul, South Korea",
     "back_to_top": "Back to top"
+  },
+  "errors": {
+    "not_found_title": "Page not found",
+    "not_found_text": "The page you are looking for does not exist or has moved.",
+    "error_title": "Something went wrong",
+    "error_text": "An unexpected error occurred. You can try again or head back home.",
+    "retry": "Try again",
+    "back_home": "Back to home"
   }
 }

@@ -8,6 +8,7 @@ import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { shapeProgress } from '@/lib/projectsTimeline';
 import type { ProjectImageFit } from '@/data/projects';
+import { usePageVisible } from '@/hooks/usePageVisible';
 
 /* ───────────────────────── constants ───────────────────────── */
 
@@ -798,6 +799,7 @@ export default function ProjectsScene({
 }: ProjectsSceneProps) {
   const [webGlOk, setWebGlOk] = useState<boolean | null>(null);
   const [degraded, setDegraded] = useState(false);
+  const pageVisible = usePageVisible();
 
   useEffect(() => {
     const available = isWebGlAvailable();
@@ -812,7 +814,7 @@ export default function ProjectsScene({
       <Canvas
         flat
         dpr={degraded ? DPR_DEGRADED : DPR_RANGE}
-        frameloop={active ? 'always' : 'never'}
+        frameloop={active && pageVisible ? 'always' : 'never'}
         camera={{ fov: CAMERA_FOV, near: CAMERA_NEAR, far: CAMERA_FAR, position: [0, 0, CAMERA_DISTANCE] }}
         gl={{
           antialias: false,

@@ -9,6 +9,7 @@ import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { TECH_CATEGORIES, TECH_ENTRIES, TECH_STACK, getMonogram } from '@/data/techStack';
 import type { TechCategory, TechEntry } from '@/data/techStack';
+import { usePageVisible } from '@/hooks/usePageVisible';
 
 /* ───────────────────────── constants ───────────────────────── */
 
@@ -584,6 +585,7 @@ export default function TechScene({
 }: TechSceneProps) {
   const [webGlOk, setWebGlOk] = useState<boolean | null>(null);
   const [degraded, setDegraded] = useState(false);
+  const pageVisible = usePageVisible();
 
   useEffect(() => {
     const available = isWebGlAvailable();
@@ -599,7 +601,7 @@ export default function TechScene({
         flat
         orthographic
         dpr={degraded ? DPR_DEGRADED : DPR_RANGE}
-        frameloop={active ? 'always' : 'never'}
+        frameloop={active && pageVisible ? 'always' : 'never'}
         camera={{ position: CAMERA_POSITION, near: CAMERA_NEAR, far: CAMERA_FAR, zoom: 1 }}
         gl={{
           antialias: false,
