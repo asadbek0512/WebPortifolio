@@ -22,3 +22,10 @@ Branch: `feature/3d-redesign` (local, NOT pushed, NOT deployed). Reference vibe:
 - Desktop/mobile tier chosen once at mount; locale change reloads page (3D labels baked into textures)
 - `postprocessing` pinned 6.35.5 (three 0.164); don't bump
 - Port 3000 = owner's dev server; agents used 3100
+
+
+## Mobile freeze fix — branch `feature/perf-mobile` (NOT committed/pushed/deployed)
+- Done: WebP project images (29 MB → 0.57 MB), perf tiers (`lib/perfTier.ts`), FPS guard, canvas slot (≤1 canvas on phones), lite/minimal CSS, tech sphere on tap, Lenis/gsap only on fine-pointer `full`, PinnedGallery split into its own chunk, OG image text, "Animations" toggle (en/uz/kr).
+- Gotcha: originals moved to `assets-src/` (git-ignored; tracked jpgs show as deleted — intended). `public/files/portfolio.pdf` is still 27 MB (download link only; consider compressing).
+- Gotcha: `/_next/image` only serves widths in `next.config.js` `deviceSizes`.
+- Not verified: real iPhone / Telegram WKWebView / real GPU. Test with `?perf=` and the Telegram UA.

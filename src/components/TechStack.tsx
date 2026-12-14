@@ -9,7 +9,10 @@ import type { Variants } from 'framer-motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useDepthVariants } from '@/hooks/useDepthVariants';
-import { detectQualityTier } from '@/lib/devicePerformance';
+import { useCanvasSlot } from '@/hooks/useCanvasSlot';
+import { usePerfTier } from '@/hooks/usePerfTier';
+import { PHONE_CANVAS_LIMIT, UNLIMITED_CANVASES } from '@/lib/canvasSlots';
+import { reportWebGlFailure } from '@/lib/perfTier';
 import { haptic, HAPTIC_SELECT_MS, HAPTIC_TAP_MS } from '@/lib/haptics';
 import type { SphereFilter } from '@/components/TechSphere';
 import {
@@ -70,10 +73,10 @@ export default function TechStack() {
   const [sceneRequested, setSceneRequested] = useState(false);
   const [filter, setFilter] = useState<SphereFilter>('all');
   const [selectedName, setSelectedName] = useState<string | null>(null);
-  const [lowEnd, setLowEnd] = useState(false);
-  useEffect(() => {
-    setLowEnd(detectQualityTier() === 'low');
-  }, []);
+  const tier = usePerfTier();
+  const isFull = tier === 'full';
+  // lite: the sphere is opt-in (button) and lives only while the stage is on screen
+  const [sphereOptedIn, setSphereOptedIn] = useState(false);
 
   const nearViewport = useInView(stageRef, { margin: NEAR_VIEWPORT_MARGIN });
   const { scrollYProgress } = useScroll({ target: stageRef, offset: SCROLL_OFFSET });
@@ -83,14 +86,18 @@ export default function TechStack() {
     if (nearViewport) setSceneRequested(true);
   }, [nearViewport]);
 
-  const handleUnavailable = useCallback(() => setWebGlFailed(true), []);
+  const handleUnavailable = useCallback(() => {
+    setWebGlFailed(true);
+    reportWebGlFailure();
+  }, []);
   const handleReady = useCallback(() => setSceneReady(true), []);
   const getScrollProgress = useCallback(() => scrollYProgress.get(), [scrollYProgress]);
 
   let mode: StageMode = 'pending';
   if (isDesktop !== null && prefersReducedMotion !== null) {
-    if (prefersReducedMotion || webGlFailed) mode = 'grid';
-    else mode = isDesktop ? 'scene' : 'sphere';
+    if (prefersReducedMotion || webGlFailed || tier === 'minimal') mode = 'grid';
+    else if (isFull) mode = isDesktop ? 'scene' : 'sphere';
+    else mode = 'sphere';
   }
 
   const handleFilter = useCallback((next: SphereFilter) => {
@@ -210,9 +217,11 @@ export default function TechStack() {
               onFilter={handleFilter}
               selectedName={selectedName}
               onSelect={handleSelect}
-              sceneRequested={sceneRequested}
+              sceneRequested={isFull ? sceneRequested : sphereOptedIn}
               nearViewport={nearViewport}
-              lowEnd={lowEnd}
+              lowEnd={!isFull}
+              needsOptIn={!isFull}
+              onOptIn={() => setSphereOptedIn(true)}
               onUnavailable={handleUnavailable}
             />
           )}
@@ -235,6 +244,9 @@ interface SphereStageProps {
   sceneRequested: boolean;
   nearViewport: boolean;
   lowEnd: boolean;
+  /** Lite tier: show the plain tile grid until the visitor taps "Interactive 3D". */
+  needsOptIn: boolean;
+  onOptIn: () => void;
   onUnavailable: () => void;
 }
 
@@ -247,12 +259,44 @@ function SphereStage({
   sceneRequested,
   nearViewport,
   lowEnd,
+  needsOptIn,
+  onOptIn,
   onUnavailable,
 }: SphereStageProps) {
   const { t } = useLanguage();
+  // lite: one canvas at most, only while near the viewport; full keeps its original behaviour
+  const mountSphere = useCanvasSlot(
+    'sphere',
+    sceneRequested && (needsOptIn ? nearViewport : true),
+    needsOptIn ? PHONE_CANVAS_LIMIT : UNLIMITED_CANVASES,
+  );
   const [ready, setReady] = useState(false);
   const handleReady = useCallback(() => setReady(true), []);
   const selected = TECH_SPHERE_ENTRIES.find((entry) => entry.name === selectedName) ?? null;
+
+  // lite, before the visitor opts in: the plain tile grid, with the opt-in button ABOVE it so the swap to the
+  // sphere stage never moves what is under the finger. After opting in the stage keeps its height and only the
+  // canvas comes and goes (it is unmounted off-screen), so there is no layout jump either way.
+  if (needsOptIn && !sceneRequested) {
+    return (
+      <div>
+        <div className="mb-6 flex justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              haptic(HAPTIC_SELECT_MS);
+              onOptIn();
+            }}
+            className="press glass inline-flex min-h-12 items-center gap-2.5 rounded-full px-6 text-[13px] font-semibold uppercase tracking-[0.16em] text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_rgba(198,255,61,0.9)]" />
+            {t('techstack.interactive_3d')}
+          </button>
+        </div>
+        <TechGrid categoryLabels={categoryLabels} />
+      </div>
+    );
+  }
 
   const filterLabel = (value: SphereFilter): string =>
     value === 'all' ? t('techstack.filter_all') : categoryLabels[value];
@@ -301,7 +345,7 @@ function SphereStage({
                 'radial-gradient(60% 40% at 50% 110%, rgba(45,224,196,0.14), transparent 70%)',
             }}
           />
-          {sceneRequested && (
+          {mountSphere && (
             <motion.div
               className="absolute inset-0"
               initial={{ opacity: 0 }}

@@ -55,7 +55,8 @@
     "filter_all": "Hammasi",
     "filter_label": "Texnologiyalarni kategoriya bo'yicha saralash",
     "sphere_hint": "Aylantiring · ikonani bosing",
-    "clear": "Tanlovni bekor qilish"
+    "clear": "Tanlovni bekor qilish",
+    "interactive_3d": "Interaktiv 3D"
   },
   "projects": {
     "title": "Tanlangan ishlar",
@@ -212,5 +213,12 @@
     "error_text": "Kutilmagan xatolik yuz berdi. Qayta urinib ko'ring yoki bosh sahifaga qayting.",
     "retry": "Qayta urinish",
     "back_home": "Bosh sahifaga qaytish"
+  },
+  "perf": {
+    "label": "Animatsiyalar",
+    "auto": "Avto",
+    "full": "To'liq",
+    "lite": "Yengil",
+    "off": "O'chiq"
   }
 }

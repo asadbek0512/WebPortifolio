@@ -17,7 +17,7 @@ import SocialIcon from '@/components/SocialIcons';
 import TechMarquee from '@/components/TechMarquee';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { SOCIAL_LINKS } from '@/data/contact';
-import { detectQualityTier } from '@/lib/devicePerformance';
+import { usePerfTier } from '@/hooks/usePerfTier';
 import { haptic, HAPTIC_SELECT_MS, HAPTIC_TAP_MS } from '@/lib/haptics';
 import {
   DEVICE_PARALLAX_PX,
@@ -87,6 +87,7 @@ interface SplitLettersProps {
 
 /** Letter-by-letter 3D flip-in when scrolled into view. Words stay unbreakable. */
 function SplitLetters({ text, startDelayS, gradient = false, className }: SplitLettersProps) {
+  const rich = usePerfTier() === 'full';
   const words = text.split(' ');
   const total = Math.max(text.replace(/ /g, '').length - 1, 1);
   let letterIndex = 0;
@@ -105,14 +106,18 @@ function SplitLetters({ text, startDelayS, gradient = false, className }: SplitL
                   key={index}
                   className="inline-block"
                   style={gradient ? { color: mixLime(index / total) } : undefined}
-                  initial={{
-                    opacity: 0,
-                    y: '0.7em',
-                    rotateX: -80,
-                    filter: 'blur(8px)',
-                    transformPerspective: LETTER_PERSPECTIVE_PX,
-                  }}
-                  whileInView={{ opacity: 1, y: '0em', rotateX: 0, filter: 'blur(0px)' }}
+                  initial={
+                    rich
+                      ? {
+                          opacity: 0,
+                          y: '0.7em',
+                          rotateX: -80,
+                          filter: 'blur(8px)',
+                          transformPerspective: LETTER_PERSPECTIVE_PX,
+                        }
+                      : { opacity: 0, y: '0.5em' }
+                  }
+                  whileInView={rich ? { opacity: 1, y: '0em', rotateX: 0, filter: 'blur(0px)' } : { opacity: 1, y: '0em' }}
                   viewport={{ once: true, amount: LETTER_VIEW_AMOUNT }}
                   transition={{
                     duration: LETTER_DURATION_S,
@@ -594,7 +599,8 @@ function PinnedShowcase({ projects, onDetails, labels }: ShowcaseProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const loadedRef = useRef<Set<number>>(new Set());
   const lastActiveRef = useRef<number | null>(null);
-  const [lowTier] = useState(() => detectQualityTier() === 'low');
+  // lite tier (phones): transform / opacity only — no blur, particles or grain
+  const lowTier = usePerfTier() !== 'full';
   const [activeScene, setActiveScene] = useState(0);
 
   const { scrollYProgress } = useScroll({ target: trackRef, offset: ['start start', 'end end'] });

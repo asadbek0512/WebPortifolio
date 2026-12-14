@@ -1,206 +1,35 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import { motion, useInView, useReducedMotion } from 'framer-motion';
-import type { Variants } from 'framer-motion';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { usePerfTier } from '@/hooks/usePerfTier';
+import { reportWebGlFailure } from '@/lib/perfTier';
+import { PROJECT_BLUR } from '@/data/projectBlur';
 import { PROJECTS } from '@/data/projects';
-import { activeProjectIndex, progressForProject } from '@/lib/projectsTimeline';
 import type { ProjectView } from '@/lib/projectsShowcase';
-import type { SceneProject } from '@/components/ProjectsScene';
+import {
+  ArrowIcon,
+  FOCUS_RING,
+  ProjectLinks,
+  SectionHeader,
+  TechChips,
+  cardVariants,
+  padIndex,
+} from '@/components/ProjectsParts';
+import type { GalleryLabels } from '@/components/ProjectsParts';
 
-gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
-
-const ProjectsScene = dynamic(() => import('@/components/ProjectsScene'), { ssr: false });
+/** Desktop pinned 3D gallery (gsap + ScrollTrigger + WebGL): its own chunk, only fetched on `full` desktop. */
+const PinnedGallery = dynamic(() => import('@/components/ProjectsPinned'), { ssr: false });
 /** Phone showcase: client-only and kept out of the first-load bundle. */
 const MobileProjects = dynamic(() => import('@/components/MobileProjects'), { ssr: false });
 
 const DESKTOP_QUERY = '(min-width: 768px)';
-const NEAR_VIEWPORT_MARGIN = '240px 0px 240px 0px';
-const CANVAS_FADE_S = 1.2;
-const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
-const REVEAL_DURATION_S = 0.9;
-const STAGGER_S = 0.12;
-const PANEL_IN_S = 0.7;
-const PANEL_IN_DELAY_S = 0.12;
-const PANEL_OUT_S = 0.3;
-const PANEL_RISE_PX = 28;
-const CARD_RISE_PX = 36;
-const LINE_EXTRA_S = 0.2;
-/** Scroll length of the pinned section, in viewport heights per project-to-project gap. */
-const PIN_VH_PER_GAP = 1;
-const HINT_HIDE_PROGRESS = 0.02;
-const JUMP_DURATION_S = 1.1;
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
 type GalleryMode = 'pending' | 'phone' | 'pinned' | 'stack';
-
-const SCENE_PROJECTS: readonly SceneProject[] = PROJECTS.map((project) => ({
-  id: project.id,
-  title: project.title,
-  image: project.images[0],
-  fit: project.imageFit,
-  tint: project.tint,
-}));
-
-const padIndex = (index: number): string => String(index + 1).padStart(2, '0');
-
-/* ───────────────────────── shared bits ───────────────────────── */
-
-const headerVariants: Variants = {
-  hidden: { opacity: 0, y: 28, filter: 'blur(8px)' },
-  visible: {
-    opacity: 1,
-    y: 0,
-    filter: 'blur(0px)',
-    transition: { duration: REVEAL_DURATION_S, ease: EASE_OUT_EXPO },
-  },
-};
-
-const lineVariants: Variants = {
-  hidden: { y: '110%' },
-  visible: { y: '0%', transition: { duration: REVEAL_DURATION_S + LINE_EXTRA_S, ease: EASE_OUT_EXPO } },
-};
-
-const cardVariants: Variants = {
-  hidden: { opacity: 0, y: CARD_RISE_PX },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: REVEAL_DURATION_S, ease: EASE_OUT_EXPO },
-  },
-};
-
-const panelVariants: Variants = {
-  out: {
-    opacity: 0,
-    y: PANEL_RISE_PX,
-    transition: { duration: PANEL_OUT_S, ease: 'easeIn' },
-  },
-  in: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: PANEL_IN_S, delay: PANEL_IN_DELAY_S, ease: EASE_OUT_EXPO },
-  },
-};
-
-function ArrowIcon() {
-  return (
-    <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 17L17 7M9 7h8v8" />
-    </svg>
-  );
-}
-
-interface SectionHeaderProps {
-  eyebrow: string;
-  pre: string;
-  accent: string;
-  compact?: boolean;
-}
-
-function SectionHeader({ eyebrow, pre, accent, compact = false }: SectionHeaderProps) {
-  return (
-    <motion.div
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, margin: '-80px' }}
-      transition={{ staggerChildren: STAGGER_S }}
-    >
-      <motion.p
-        variants={headerVariants}
-        className="glass mb-5 inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-[12px] font-medium uppercase tracking-[0.28em] text-ink/75"
-      >
-        <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_rgba(198,255,61,0.9)]" />
-        {eyebrow}
-      </motion.p>
-      <h2
-        className={`font-semibold leading-[1.02] tracking-[-0.035em] text-ink ${
-          compact ? 'text-[clamp(1.8rem,3.4vw,3rem)]' : 'text-[clamp(2.2rem,6vw,4.6rem)]'
-        }`}
-      >
-        <span className="block overflow-hidden pb-[0.1em]">
-          <motion.span className="block" variants={lineVariants}>
-            {pre}
-          </motion.span>
-        </span>
-        <span className="-mb-[0.12em] block overflow-hidden pb-[0.26em]">
-          <motion.span className="serif-accent text-gradient-accent block" variants={lineVariants}>
-            {accent}
-          </motion.span>
-        </span>
-      </h2>
-    </motion.div>
-  );
-}
-
-interface TechChipsProps {
-  technologies: readonly string[];
-  label: string;
-}
-
-function TechChips({ technologies, label }: TechChipsProps) {
-  return (
-    <ul aria-label={label} className="flex flex-wrap gap-2">
-      {technologies.map((tech) => (
-        <li
-          key={tech}
-          className="glass rounded-full px-3 py-1 text-[12px] font-medium tracking-wide text-ink/80"
-        >
-          {tech}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-interface ProjectLinksProps {
-  project: ProjectView;
-  sourceLabel: string;
-  onFocus?: () => void;
-  size: 'panel' | 'card';
-}
-
-function ProjectLinks({ project, sourceLabel, onFocus, size }: ProjectLinksProps) {
-  const sizing =
-    size === 'card'
-      ? 'min-h-[3.25rem] flex-1 justify-center px-6 text-[13px] active:scale-[0.97] md:min-h-12 md:flex-none md:justify-start'
-      : 'min-h-11 px-5 text-[12px]';
-  return (
-    <div className="flex flex-wrap items-center gap-3">
-      <a
-        href={project.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        onFocus={onFocus}
-        className={`group inline-flex items-center gap-2 rounded-full bg-accent font-semibold uppercase tracking-[0.14em] text-background transition-shadow duration-300 hover:shadow-accent-glow ${sizing} ${FOCUS_RING}`}
-      >
-        {project.liveLabel}
-        <span className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5">
-          <ArrowIcon />
-        </span>
-      </a>
-      {project.sourceUrl && (
-        <a
-          href={project.sourceUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          onFocus={onFocus}
-          className={`glass inline-flex items-center gap-2 rounded-full font-semibold uppercase tracking-[0.14em] text-ink/85 transition-colors duration-300 hover:border-accent/60 hover:text-ink ${sizing} ${FOCUS_RING}`}
-        >
-          {sourceLabel}
-        </a>
-      )}
-    </div>
-  );
-}
 
 /* ───────────────────────── root ───────────────────────── */
 
@@ -208,12 +37,13 @@ export default function Projects() {
   const { t } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const tier = usePerfTier();
   const [webGlFailed, setWebGlFailed] = useState(false);
 
   let mode: GalleryMode = 'pending';
   if (isDesktop !== null && prefersReducedMotion !== null) {
     if (!isDesktop) mode = 'phone';
-    else mode = !prefersReducedMotion && !webGlFailed ? 'pinned' : 'stack';
+    else mode = !prefersReducedMotion && !webGlFailed && tier === 'full' ? 'pinned' : 'stack';
   }
 
   const projects: ProjectView[] = PROJECTS.map((project) => ({
@@ -224,7 +54,10 @@ export default function Projects() {
     category: t(`projects.category.${project.id}`),
   }));
 
-  const handleUnavailable = useCallback(() => setWebGlFailed(true), []);
+  const handleUnavailable = useCallback(() => {
+    setWebGlFailed(true);
+    reportWebGlFailure();
+  }, []);
 
   const labels = {
     eyebrow: t('projects.eyebrow'),
@@ -250,7 +83,7 @@ export default function Projects() {
           </ol>
         </>
       )}
-      {mode === 'phone' && <MobileProjects projects={projects} reduceMotion={Boolean(prefersReducedMotion)} />}
+      {mode === 'phone' && <MobileProjects projects={projects} reduceMotion={Boolean(prefersReducedMotion) || tier === 'minimal'} />}
       {mode === 'pinned' && (
         <PinnedGallery projects={projects} labels={labels} onUnavailable={handleUnavailable} />
       )}
@@ -261,253 +94,6 @@ export default function Projects() {
   );
 }
 
-interface GalleryLabels {
-  eyebrow: string;
-  pre: string;
-  accent: string;
-  source: string;
-  techLabel: string;
-}
-
-/* ───────────────────────── pinned 3D gallery (desktop) ───────────────────────── */
-
-interface PinnedGalleryProps {
-  projects: readonly ProjectView[];
-  labels: GalleryLabels;
-  onUnavailable: () => void;
-}
-
-function PinnedGallery({ projects, labels, onUnavailable }: PinnedGalleryProps) {
-  const { t } = useLanguage();
-  const stageRef = useRef<HTMLDivElement>(null);
-  const barRef = useRef<HTMLSpanElement>(null);
-  const progressRef = useRef(0);
-  const triggerRef = useRef<ScrollTrigger | null>(null);
-  const activeRef = useRef(0);
-  const count = projects.length;
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [hintVisible, setHintVisible] = useState(true);
-  const [sceneReady, setSceneReady] = useState(false);
-  const [sceneRequested, setSceneRequested] = useState(false);
-
-  const nearViewport = useInView(stageRef, { margin: NEAR_VIEWPORT_MARGIN });
-  useEffect(() => {
-    if (nearViewport) setSceneRequested(true);
-  }, [nearViewport]);
-
-  // pin + progress; layout effect so the pin-spacer is reverted before React removes the DOM
-  useLayoutEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return undefined;
-    const gaps = Math.max(1, count - 1);
-
-    const sync = (self: ScrollTrigger): void => {
-      const progress = self.progress;
-      progressRef.current = progress;
-      if (barRef.current) barRef.current.style.transform = `scaleY(${progress})`;
-      const index = activeProjectIndex(progress, count);
-      activeRef.current = index;
-      setActiveIndex(index);
-      setHintVisible(progress < HINT_HIDE_PROGRESS);
-    };
-
-    const trigger = ScrollTrigger.create({
-      trigger: stage,
-      start: 'top top',
-      end: () => `+=${Math.round(window.innerHeight * gaps * PIN_VH_PER_GAP)}`,
-      pin: true,
-      pinSpacing: true,
-      anticipatePin: 1,
-      invalidateOnRefresh: true,
-      onUpdate: sync,
-      onRefresh: sync,
-    });
-    triggerRef.current = trigger;
-
-    return () => {
-      triggerRef.current = null;
-      gsap.killTweensOf(window);
-      trigger.kill(true); // revert pin styles + remove the pin-spacer
-      // sections below changed height: let every other trigger re-measure
-      requestAnimationFrame(() => ScrollTrigger.refresh());
-    };
-  }, [count]);
-
-  const getProgress = useCallback(() => progressRef.current, []);
-  const handleReady = useCallback(() => setSceneReady(true), []);
-
-  const goTo = useCallback(
-    (index: number) => {
-      const trigger = triggerRef.current;
-      if (!trigger) return;
-      const y = trigger.start + progressForProject(index, count) * (trigger.end - trigger.start);
-      gsap.to(window, {
-        scrollTo: { y, autoKill: true },
-        duration: JUMP_DURATION_S,
-        ease: 'power3.inOut',
-        overwrite: true,
-      });
-    },
-    [count],
-  );
-
-  // keyboard users tabbing into a hidden project's links bring that project into focus
-  const handleLinkFocus = useCallback(
-    (index: number) => {
-      if (index !== activeRef.current) goTo(index);
-    },
-    [goTo],
-  );
-
-  const total = padIndex(count - 1);
-
-  return (
-    <div ref={stageRef} className="relative h-screen w-full overflow-hidden bg-background">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(48% 55% at 72% 50%, rgba(198,255,61,0.09), transparent 70%),' +
-            'radial-gradient(40% 40% at 8% 90%, rgba(45,224,196,0.07), transparent 70%)',
-        }}
-      />
-
-      {sceneRequested && (
-        <motion.div
-          aria-hidden="true"
-          className="absolute inset-0"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: sceneReady ? 1 : 0 }}
-          transition={{ duration: CANVAS_FADE_S, ease: 'easeOut' }}
-        >
-          <ProjectsScene
-            projects={SCENE_PROJECTS}
-            active={nearViewport}
-            getProgress={getProgress}
-            onUnavailable={onUnavailable}
-            onReady={handleReady}
-          />
-        </motion.div>
-      )}
-
-      {/* blend into neighbouring sections */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-background to-transparent"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background to-transparent"
-      />
-
-      <div className="pointer-events-none absolute inset-0 mx-auto max-w-[96rem]">
-        <div className="absolute left-6 top-24 lg:left-12">
-          <SectionHeader eyebrow={labels.eyebrow} pre={labels.pre} accent={labels.accent} compact />
-        </div>
-
-        {/* every project is real, focusable HTML; only the active one is visible */}
-        <ol className="absolute bottom-16 left-6 grid w-[min(34rem,46vw)] lg:bottom-20 lg:left-12">
-          {projects.map((project, index) => {
-            const isActive = index === activeIndex;
-            return (
-              <li
-                key={project.id}
-                className={`col-start-1 row-start-1 self-end ${isActive ? 'pointer-events-auto' : ''}`}
-              >
-                <motion.article
-                  aria-label={project.title}
-                  variants={panelVariants}
-                  initial={false}
-                  animate={isActive ? 'in' : 'out'}
-                  className="glass-strong rounded-[2rem] p-6 lg:p-8"
-                >
-                  <p className="mb-3 flex items-center gap-3 text-[12px] font-medium uppercase tracking-[0.28em] text-ink/55">
-                    <span className="text-accent">{padIndex(index)}</span>
-                    <span className="h-px w-8 bg-white/20" />
-                    <span>{padIndex(count - 1)}</span>
-                  </p>
-                  <h3 className="serif-accent text-gradient-accent pb-1 text-[clamp(2.6rem,5vw,4.6rem)] leading-[0.98]">
-                    {project.title}
-                  </h3>
-                  <p className="mt-4 text-[15px] leading-relaxed text-ink/70">{project.shortDesc}</p>
-                  <p className="sr-only">{project.fullDesc}</p>
-                  <div className="mt-5">
-                    <TechChips technologies={project.technologies} label={labels.techLabel} />
-                  </div>
-                  <div className="mt-6">
-                    <ProjectLinks
-                      project={project}
-                      sourceLabel={labels.source}
-                      onFocus={() => handleLinkFocus(index)}
-                      size="panel"
-                    />
-                  </div>
-                </motion.article>
-              </li>
-            );
-          })}
-        </ol>
-
-        {/* progress indicator */}
-        <div className="absolute bottom-16 right-6 flex items-end gap-5 lg:bottom-20 lg:right-12">
-          <p
-            aria-hidden="true"
-            className="flex items-baseline gap-2 font-semibold tabular-nums tracking-tight text-ink"
-          >
-            <span className="text-[clamp(2.4rem,4vw,3.6rem)] leading-none">{padIndex(activeIndex)}</span>
-            <span className="text-[14px] text-ink/40">/ {padIndex(count - 1)}</span>
-          </p>
-        </div>
-
-        <nav
-          aria-label={t('projects.nav_label')}
-          className="pointer-events-auto absolute right-5 top-1/2 flex -translate-y-1/2 items-center gap-3 lg:right-10"
-        >
-          <ul className="flex flex-col items-center gap-2">
-            {projects.map((project, index) => (
-              <li key={project.id}>
-                <button
-                  type="button"
-                  onClick={() => goTo(index)}
-                  aria-label={`${t('projects.project_nav')}: ${project.title} (${padIndex(index)} / ${total})`}
-                  aria-current={index === activeIndex ? 'true' : undefined}
-                  className={`flex h-9 w-9 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums transition-all duration-300 ${FOCUS_RING} ${
-                    index === activeIndex
-                      ? 'bg-accent text-background shadow-accent-glow'
-                      : 'glass text-ink/60 hover:text-ink'
-                  }`}
-                >
-                  {padIndex(index)}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <span aria-hidden="true" className="relative h-40 w-px overflow-hidden bg-white/10">
-            <span
-              ref={barRef}
-              className="absolute inset-0 origin-top bg-accent shadow-[0_0_10px_rgba(198,255,61,0.8)]"
-              style={{ transform: 'scaleY(0)' }}
-            />
-          </span>
-        </nav>
-
-        {/* scroll hint */}
-        <motion.p
-          aria-hidden="true"
-          animate={{ opacity: hintVisible ? 1 : 0 }}
-          transition={{ duration: 0.5 }}
-          className="absolute bottom-6 left-1/2 flex -translate-x-1/2 flex-col items-center gap-3 text-[11px] uppercase tracking-[0.28em] text-ink/50"
-        >
-          {t('projects.scroll_hint')}
-          <span className="relative h-10 w-px overflow-hidden bg-white/10">
-            <span className="absolute inset-x-0 top-0 h-full animate-scroll-hint bg-accent" />
-          </span>
-        </motion.p>
-      </div>
-    </div>
-  );
-}
 
 /* ───────────────────────── stack fallback (desktop: reduced motion / no WebGL) ───────────────────────── */
 
@@ -606,6 +192,8 @@ function StackCard({ project, index, total, labels, reduceMotion }: StackCardPro
                 alt=""
                 fill
                 sizes="(min-width: 768px) 45vw, 78vw"
+                placeholder={PROJECT_BLUR[project.images[0]] ? 'blur' : 'empty'}
+                blurDataURL={PROJECT_BLUR[project.images[0]]}
                 onError={() => setImageFailed(true)}
                 className={isContain ? 'object-contain p-4' : 'object-cover object-top'}
               />

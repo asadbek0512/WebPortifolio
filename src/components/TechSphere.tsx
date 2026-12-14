@@ -30,6 +30,8 @@ const ICON_SIZE = 0.66;
 
 const ATLAS_COLS = 8;
 const ATLAS_CELL_PX = 128;
+/** Lite tier atlas cell: 8 × 64 = 512² texture (phones never need more). */
+const ATLAS_CELL_LITE_PX = 64;
 const ATLAS_PADDING_PX = 7;
 const PLATE_RADIUS_RATIO = 0.27;
 const PLATE_BORDER_PX = 4;
@@ -194,16 +196,18 @@ interface Atlas {
   cells: THREE.Vector2[];
 }
 
-/** One 1024² canvas holding every logo on a glass plate → a single texture, a single draw call. */
-async function buildAtlas(entries: readonly TechSphereEntry[]): Promise<Atlas> {
+/** One canvas (1024² full / 512² lite) holding every logo on a glass plate → a single texture, a single draw call. */
+async function buildAtlas(entries: readonly TechSphereEntry[], cellPx: number): Promise<Atlas> {
   const uniqueIcons = Array.from(new Set(entries.map((entry) => entry.icon)));
   const images = await Promise.all(uniqueIcons.map(loadImage));
   const imageByIcon = new Map(uniqueIcons.map((icon, index) => [icon, images[index]]));
 
   const canvas = document.createElement('canvas');
-  canvas.width = ATLAS_COLS * ATLAS_CELL_PX;
-  canvas.height = ATLAS_COLS * ATLAS_CELL_PX;
+  canvas.width = ATLAS_COLS * cellPx;
+  canvas.height = ATLAS_COLS * cellPx;
   const context = canvas.getContext('2d');
+  // all drawing below is authored in 128px-cell units; scale it down for the lite atlas
+  context?.scale(cellPx / ATLAS_CELL_PX, cellPx / ATLAS_CELL_PX);
   const cells: THREE.Vector2[] = [];
   const plateSize = ATLAS_CELL_PX - ATLAS_PADDING_PX * 2;
 
@@ -708,7 +712,7 @@ export default function TechSphere({
       return undefined;
     }
     let cancelled = false;
-    buildAtlas(TECH_SPHERE_ENTRIES)
+    buildAtlas(TECH_SPHERE_ENTRIES, lowEnd ? ATLAS_CELL_LITE_PX : ATLAS_CELL_PX)
       .then((built) => {
         if (!cancelled) setAtlas(built);
       })
@@ -716,13 +720,15 @@ export default function TechSphere({
     return () => {
       cancelled = true;
     };
-  }, [onUnavailable]);
+  }, [onUnavailable, lowEnd]);
 
   const handleCreated = useCallback(
     ({ gl }: { gl: THREE.WebGLRenderer }) => {
       gl.domElement.style.touchAction = 'pan-y';
       gl.domElement.addEventListener('webglcontextlost', (event) => {
         event.preventDefault();
+        // a deliberate unmount (forceContextLoss on a detached canvas) is not a failure
+        if (!gl.domElement.isConnected) return;
         onUnavailable();
       });
     },

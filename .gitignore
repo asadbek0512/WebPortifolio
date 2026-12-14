@@ -8,3 +8,5 @@ dist
 build
 PROJECT_DOC.env
 .vercel
+assets-src/
+.next-perf

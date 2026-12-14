@@ -686,3 +686,152 @@ html[data-pj-active='true'] .social-dock {
   visibility: hidden;
   transition: opacity 0.3s ease, visibility 0s linear 0.3s;
 }
+
+/* ═════════════════ adaptive performance tiers ═════════════════
+   <html data-perf-tier="full|lite|minimal"> is set by an inline script before first paint (see lib/perfTier.ts).
+   full = desktop richness (nothing below applies). lite = phones. minimal = in-app browsers / low-end / reduced data. */
+
+/* glass: solid translucent surfaces instead of backdrop blur (the nav pill + dock opt back in with .glass-keep on lite) */
+html[data-perf-tier='lite'] .glass:not(.glass-keep),
+html[data-perf-tier='lite'] .glass-strong:not(.glass-keep),
+html[data-perf-tier='minimal'] .glass,
+html[data-perf-tier='minimal'] .glass-strong {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-perf-tier='lite'] .glass:not(.glass-keep),
+html[data-perf-tier='minimal'] .glass {
+  background: rgba(20, 26, 34, 0.72);
+}
+
+html[data-perf-tier='lite'] .glass-strong:not(.glass-keep),
+html[data-perf-tier='minimal'] .glass-strong {
+  background: rgba(10, 14, 20, 0.9);
+}
+
+html[data-perf-tier='minimal'] .glass-keep {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgba(10, 14, 20, 0.92);
+}
+
+html[data-perf-tier='lite'] #mobile-menu,
+html[data-perf-tier='minimal'] #mobile-menu {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgba(5, 7, 10, 0.95);
+}
+
+/* blurred decorative blobs: a radial mask fades the edges instead of a (very expensive) blur filter */
+html[data-perf-tier='lite'] [class*='blur-3xl'],
+html[data-perf-tier='lite'] [class*='blur-2xl'],
+html[data-perf-tier='lite'] .aurora-blob,
+html[data-perf-tier='minimal'] [class*='blur-3xl'],
+html[data-perf-tier='minimal'] [class*='blur-2xl'],
+html[data-perf-tier='minimal'] .aurora-blob {
+  filter: none !important;
+  -webkit-mask-image: radial-gradient(closest-side, #000 0%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 0%, transparent 100%);
+}
+
+html[data-perf-tier='lite'] .aurora-blob {
+  animation: none;
+  will-change: auto;
+}
+
+html[data-perf-tier='minimal'] .aurora-blob {
+  display: none;
+}
+
+/* inline blur() on reveal animations (framer-motion variants, scroll blur) never paints on lite / minimal */
+html[data-perf-tier='lite'] [style*='blur('],
+html[data-perf-tier='minimal'] [style*='blur('],
+html[data-perf-tier='lite'] .pj-floor,
+html[data-perf-tier='minimal'] .pj-floor {
+  filter: none !important;
+}
+
+/* hero intro: the stock keyframes animate a blur filter on a dozen elements at LCP */
+/* transform-only on purpose: content stays visible from the first paint, so LCP is not held back by an opacity fade */
+@keyframes hero-rise-lite {
+  from { transform: translate3d(0, 14px, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes char-rise-lite {
+  from { transform: translate3d(0, 0.3em, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+html[data-perf-tier='lite'] .animate-hero-rise {
+  animation-name: hero-rise-lite;
+  animation-duration: 0.6s;
+}
+
+@media (max-width: 767px) {
+  html[data-perf-tier='lite'] .hero-char {
+    animation-name: char-rise-lite;
+    animation-duration: 0.55s;
+    backface-visibility: visible;
+  }
+}
+
+html[data-perf-tier='minimal'] .animate-hero-rise,
+html[data-perf-tier='minimal'] .animate-hero-line,
+html[data-perf-tier='minimal'] .hero-char,
+html[data-perf-tier='minimal'] .animate-hero-drift,
+html[data-perf-tier='minimal'] .animate-pulse-dot,
+html[data-perf-tier='minimal'] .animate-tilt-wobble,
+html[data-perf-tier='minimal'] .conic-border::before,
+html[data-perf-tier='minimal'] .conic-m::before,
+html[data-perf-tier='minimal'] .node-ping,
+html[data-perf-tier='minimal'] .pj-orbit,
+html[data-perf-tier='minimal'] .pj-shine,
+html[data-perf-tier='minimal'] .pj-float,
+html[data-perf-tier='minimal'] .pj-marquee-track {
+  animation: none !important;
+}
+
+html[data-perf-tier='minimal'] .hero-char {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+html[data-perf-tier='lite'] .pj-orbit {
+  animation: none;
+}
+
+/* film grain + particle layers (an SVG-filter bitmap and a dozen glowing dots) */
+html[data-perf-tier='lite'] .pj-grain,
+html[data-perf-tier='minimal'] .pj-grain,
+html[data-perf-tier='lite'] .pj-particle,
+html[data-perf-tier='minimal'] .pj-particle {
+  display: none;
+}
+
+/* the LAST blocks of the page are not laid out / painted until near the viewport (skipped on desktop `full`).
+   Only these: sections above the reader must keep their real height so anchor jumps (#stack, #projects…) land exactly. */
+html:not([data-perf-tier='full']) #contact {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+
+html:not([data-perf-tier='full']) footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+}
+
+/* heavy cards own their paint / layout (they already clip their overflow) */
+html:not([data-perf-tier='full']) .conic-border,
+html:not([data-perf-tier='full']) .conic-m {
+  contain: layout paint style;
+}
+
+/* pause the hero's decorative loops once the hero is scrolled away (set by Hero via IntersectionObserver) */
+#home[data-offscreen='true'] *,
+#home[data-offscreen='true'] *::before,
+#home[data-offscreen='true'] *::after {
+  animation-play-state: paused !important;
+}

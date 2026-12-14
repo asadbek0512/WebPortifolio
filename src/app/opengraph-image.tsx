@@ -7,11 +7,28 @@ export const contentType = 'image/png';
 
 const PAGE_PADDING_PX = 80;
 const NAME_FONT_PX = 120;
-const ROLE_FONT_PX = 40;
+const ROLE_FONT_PX = 64;
 const META_FONT_PX = 28;
 const GLOW_SIZE_PX = 640;
 
-export default function OpengraphImage() {
+const SERIF_FONT_CSS_URL = 'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1';
+const FONT_URL_PATTERN = /src: url\((.+?)\) format\('(?:opentype|truetype)'\)/;
+
+/** Instrument Serif italic (the hero's accent face). Optional: any failure falls back to the default font. */
+async function loadSerifItalic(): Promise<ArrayBuffer | null> {
+  try {
+    const css = await (await fetch(SERIF_FONT_CSS_URL)).text();
+    const fontUrl = FONT_URL_PATTERN.exec(css)?.[1];
+    if (!fontUrl) return null;
+    const response = await fetch(fontUrl);
+    return response.ok ? await response.arrayBuffer() : null;
+  } catch {
+    return null;
+  }
+}
+
+export default async function OpengraphImage() {
+  const serif = await loadSerifItalic();
   return new ImageResponse(
     (
       <div
@@ -46,11 +63,22 @@ export default function OpengraphImage() {
           <div style={{ fontSize: NAME_FONT_PX, fontWeight: 700, lineHeight: 1, letterSpacing: -4 }}>
             {SITE_NAME}
           </div>
-          <div style={{ fontSize: ROLE_FONT_PX, color: ACCENT_COLOR }}>{JOB_TITLE}</div>
+          <div
+            style={{
+              fontSize: ROLE_FONT_PX,
+              color: ACCENT_COLOR,
+              ...(serif ? { fontFamily: 'Instrument Serif', fontStyle: 'italic', letterSpacing: -1 } : {}),
+            }}
+          >
+            {`${JOB_TITLE}.`}
+          </div>
         </div>
         <div style={{ display: 'flex', height: 6, width: 160, background: ACCENT_COLOR, borderRadius: 3 }} />
       </div>
     ),
-    size,
+    {
+      ...size,
+      ...(serif ? { fonts: [{ name: 'Instrument Serif', data: serif, style: 'italic' as const, weight: 400 as const }] } : {}),
+    },
   );
 }

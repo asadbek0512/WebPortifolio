@@ -77,7 +77,7 @@ const BORDER_ACTIVE_OPACITY = 0.95;
 
 // textures
 const TEXTURE_MAX_ANISOTROPY = 8;
-const IMAGE_REQUEST_WIDTH = 1200;
+const IMAGE_REQUEST_WIDTH = 1280;
 const IMAGE_REQUEST_QUALITY = 80;
 const ALPHA_TEXTURE_W = 512;
 const ALPHA_TEXTURE_H = Math.round(ALPHA_TEXTURE_W / CARD_ASPECT);
@@ -825,6 +825,8 @@ export default function ProjectsScene({
         onCreated={({ gl }) => {
           gl.domElement.addEventListener('webglcontextlost', (event) => {
             event.preventDefault();
+            // a deliberate unmount (forceContextLoss on a detached canvas) is not a failure
+            if (!gl.domElement.isConnected) return;
             onUnavailable?.();
           });
           onReady?.();

@@ -1,38 +1,23 @@
-/** Device capability probing shared by every phone-tier 3D scene. */
+/** Low-level capability probes. The adaptive quality tier itself lives in `lib/perfTier.ts`. */
 
-export type QualityTier = 'low' | 'high';
-
-/** Phones and small tablets. Tablets/desktop keep the existing desktop scenes. */
-export const PHONE_QUERY = '(max-width: 767px)';
-
-const LOW_MEMORY_GB = 4;
-const LOW_CORES = 4;
-
-interface NavigatorHints {
-  deviceMemory?: number;
-  connection?: { saveData?: boolean };
-}
-
-/** Low-end: little RAM, few cores, or the user asked for less data. Client-only. */
-export function detectQualityTier(): QualityTier {
-  if (typeof navigator === 'undefined') return 'high';
-  const hints = navigator as Navigator & NavigatorHints;
-  const lowMemory = typeof hints.deviceMemory === 'number' && hints.deviceMemory <= LOW_MEMORY_GB;
-  const lowCores =
-    typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= LOW_CORES;
-  const saveData = hints.connection?.saveData === true;
-  return lowMemory || lowCores || saveData ? 'low' : 'high';
-}
+export { PHONE_QUERY } from '@/lib/perfTier';
 
 export function prefersReducedMotionNow(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+let webGlProbeResult: boolean | null = null;
+
+/** Cached WebGL probe; the throw-away context is released right away (iOS caps live contexts). */
 export function isWebGlAvailable(): boolean {
+  if (webGlProbeResult !== null) return webGlProbeResult;
   try {
     const probe = document.createElement('canvas');
-    return Boolean(probe.getContext('webgl2') ?? probe.getContext('webgl'));
+    const context = probe.getContext('webgl2') ?? probe.getContext('webgl');
+    webGlProbeResult = Boolean(context);
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
   } catch {
-    return false;
+    webGlProbeResult = false;
   }
+  return webGlProbeResult;
 }

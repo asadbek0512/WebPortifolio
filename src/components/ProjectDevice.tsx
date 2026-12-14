@@ -6,7 +6,9 @@ import Image from 'next/image';
 import { motion } from 'framer-motion';
 import type { TargetAndTransition } from 'framer-motion';
 import TiltCard from '@/components/TiltCard';
+import { PROJECT_BLUR } from '@/data/projectBlur';
 import { usePageVisible } from '@/hooks/usePageVisible';
+import { usePerfTier } from '@/hooks/usePerfTier';
 import { haptic, HAPTIC_TAP_MS } from '@/lib/haptics';
 import type { ProjectView } from '@/lib/projectsShowcase';
 
@@ -75,6 +77,9 @@ function Screen({ project, layer, loadImage, front, sizes, alt }: ScreenProps) {
             fill
             sizes={sizes}
             quality={IMAGE_QUALITY}
+            loading="lazy"
+            placeholder={PROJECT_BLUR[project.images[layer]] ? 'blur' : 'empty'}
+            blurDataURL={PROJECT_BLUR[project.images[layer]]}
             onError={() => setFailed(true)}
             className="object-cover object-top"
           />
@@ -144,6 +149,9 @@ interface ProjectDeviceProps {
  */
 export default function ProjectDevice({ project, active, loadImages, reduceMotion, nextLabel }: ProjectDeviceProps) {
   const [cycle, setCycle] = useState(0);
+  // lite / minimal: decode only the front screenshot (the others load once the deck is tapped / cycled)
+  const frugal = usePerfTier() !== 'full';
+  const [seenLayers, setSeenLayers] = useState<ReadonlySet<number>>(() => new Set([0]));
   const pageVisible = usePageVisible();
   const isPhone = project.device === 'phone';
   const poses = isPhone ? PHONE_POSES : BROWSER_POSES;
@@ -152,10 +160,10 @@ export default function ProjectDevice({ project, active, loadImages, reduceMotio
   const advance = useCallback(() => setCycle((value) => value + 1), []);
 
   useEffect(() => {
-    if (!active || reduceMotion || !pageVisible) return undefined;
+    if (!active || reduceMotion || frugal || !pageVisible) return undefined;
     const timer = window.setInterval(advance, CYCLE_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [active, reduceMotion, pageVisible, advance, cycle]);
+  }, [active, reduceMotion, frugal, pageVisible, advance, cycle]);
 
   const handleTap = (): void => {
     haptic(HAPTIC_TAP_MS);
@@ -165,6 +173,10 @@ export default function ProjectDevice({ project, active, loadImages, reduceMotio
   // paint order: back to front, so the front layer is always last in the DOM
   const layerOrder = [0, 1, 2].sort((a, b) => rankOf(b, cycle) - rankOf(a, cycle));
   const frontLayer = ((cycle % LAYER_COUNT) + LAYER_COUNT) % LAYER_COUNT;
+  useEffect(() => {
+    setSeenLayers((previous) => (previous.has(frontLayer) ? previous : new Set(previous).add(frontLayer)));
+  }, [frontLayer]);
+  const shouldLoadLayer = (layer: number): boolean => loadImages && (!frugal || seenLayers.has(layer));
 
   return (
     <div className="pj-hero relative min-h-0 flex-1" data-device={project.device}>
@@ -191,7 +203,7 @@ export default function ProjectDevice({ project, active, loadImages, reduceMotio
                       <Screen
                         project={project}
                         layer={layer}
-                        loadImage={loadImages}
+                        loadImage={shouldLoadLayer(layer)}
                         front={rank === 0}
                         sizes={sizes}
                         alt={`${project.title} ${layer + 1}/${LAYER_COUNT}`}
@@ -202,7 +214,7 @@ export default function ProjectDevice({ project, active, loadImages, reduceMotio
                       <Screen
                         project={project}
                         layer={layer}
-                        loadImage={loadImages}
+                        loadImage={shouldLoadLayer(layer)}
                         front={rank === 0}
                         sizes={sizes}
                         alt={`${project.title} ${layer + 1}/${LAYER_COUNT}`}

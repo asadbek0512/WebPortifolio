@@ -5,7 +5,7 @@ import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { motion, useInView, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { useTiltPermission } from '@/hooks/useDeviceTilt';
-import { detectQualityTier } from '@/lib/devicePerformance';
+import { usePerfTier } from '@/hooks/usePerfTier';
 import { readTilt } from '@/lib/deviceTilt';
 
 const TILT_PERSPECTIVE_PX = 900;
@@ -39,7 +39,10 @@ export default function TiltCard({
   gloss = false,
 }: TiltCardProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduced = usePrefersReducedMotion();
+  const prefersReduced = usePrefersReducedMotion();
+  const tier = usePerfTier();
+  // minimal tier: no tilt at all; lite: finger / hover tilt only (no gyro polling)
+  const reduced = prefersReduced || tier === 'minimal';
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
   const touchingRef = useRef(false);
@@ -49,7 +52,7 @@ export default function TiltCard({
 
   const inView = useInView(ref, { margin: '120px' });
   const permission = useTiltPermission(gyro);
-  const gyroEnabled = gyro && !reduced && permission === 'granted' && detectQualityTier() === 'high';
+  const gyroEnabled = gyro && !reduced && permission === 'granted' && tier === 'full';
 
   // gyro → same motion values, only while on screen
   useEffect(() => {
@@ -106,7 +109,7 @@ export default function TiltCard({
         onPointerCancel={reset}
         onPointerLeave={reset}
         style={reduced ? undefined : { rotateX, rotateY, transformStyle: 'preserve-3d' }}
-        className="relative h-full will-change-transform"
+        className={`relative h-full ${tier === 'full' ? 'will-change-transform' : ''}`}
       >
         {children}
         {gloss && !reduced && (

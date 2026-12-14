@@ -31,7 +31,7 @@ export const PROJECTS: readonly ProjectData[] = [
     device: 'browser',
     accent: '#FF8A5C',
     technologies: ['Next.js', 'Node.js', 'MongoDB', 'AI Chat', 'SEO'],
-    images: ['/projects/zinfurn-1.jpg', '/projects/zinfurn-2.jpg', '/projects/zinfurn-3.jpg'],
+    images: ['/projects/zinfurn-1.webp', '/projects/zinfurn-2.webp', '/projects/zinfurn-3.webp'],
     tint: ['#1c2a12', '#0a1017'],
   },
   {
@@ -43,7 +43,7 @@ export const PROJECTS: readonly ProjectData[] = [
     device: 'browser',
     accent: '#2DE0C4',
     technologies: ['React', 'TypeScript', 'REST API', 'Responsive'],
-    images: ['/projects/zuhorbooks-1.jpg', '/projects/zuhorbooks-2.jpg', '/projects/zuhorbooks-3.jpg'],
+    images: ['/projects/zuhorbooks-1.webp', '/projects/zuhorbooks-2.webp', '/projects/zuhorbooks-3.webp'],
     tint: ['#0f2a2a', '#0a1017'],
   },
   {
@@ -55,7 +55,7 @@ export const PROJECTS: readonly ProjectData[] = [
     device: 'phone',
     accent: '#4DA3FF',
     technologies: ['Next.js', 'NestJS', 'Python', 'Telegram', 'MongoDB'],
-    images: ['/projects/lifeos-1.jpg', '/projects/lifeos-2.jpg', '/projects/lifeos-4.jpg'],
+    images: ['/projects/lifeos-1.webp', '/projects/lifeos-2.webp', '/projects/lifeos-4.webp'],
     tint: ['#1a2410', '#0b1118'],
   },
   {
@@ -67,7 +67,7 @@ export const PROJECTS: readonly ProjectData[] = [
     device: 'browser',
     accent: '#F2C14E',
     technologies: ['Next.js', 'TypeScript', 'GSAP', 'Three.js', 'i18next'],
-    images: ['/projects/royalempire-1.jpg', '/projects/royalempire-2.jpg', '/projects/royalempire-3.jpg'],
+    images: ['/projects/royalempire-1.webp', '/projects/royalempire-2.webp', '/projects/royalempire-3.webp'],
     tint: ['#241a10', '#0a1017'],
   },
 ];

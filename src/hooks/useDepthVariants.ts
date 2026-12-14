@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import type { Variants } from 'framer-motion';
 import { useIsPhone } from '@/hooks/useIsPhone';
+import { usePerfTier } from '@/hooks/usePerfTier';
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const ITEM_DURATION_S = 0.9;
@@ -15,17 +16,25 @@ const PHONE_TILT_DEG = 16;
 const PHONE_BLUR_PX = 14;
 const PHONE_START_SCALE = 0.94;
 const PHONE_PERSPECTIVE_PX = 820;
+const LITE_RISE_PX = 20;
+const LITE_DURATION_S = 0.6;
 
 /**
- * Reveal variants for a content block. Desktop: the original lift + blur.
+ * Reveal variants for a content block. Lite / minimal tiers: a plain opacity + rise (no blur, no 3D). Desktop: the original lift + blur.
  * Phones: a 3D perspective reveal (rotateX + translate + blur-to-sharp) that feels like the
  * card swings up out of the depth. `null` (before the first client effect) uses the desktop set.
  */
 export function useDepthVariants(): Variants {
   const isPhone = useIsPhone();
+  const tier = usePerfTier();
   return useMemo<Variants>(
     () =>
-      isPhone
+      tier !== 'full'
+        ? {
+            hidden: { opacity: 0, y: LITE_RISE_PX },
+            visible: { opacity: 1, y: 0, transition: { duration: LITE_DURATION_S, ease: EASE_OUT_EXPO } },
+          }
+        : isPhone
         ? {
             hidden: {
               opacity: 0,
@@ -54,6 +63,6 @@ export function useDepthVariants(): Variants {
               transition: { duration: ITEM_DURATION_S, ease: EASE_OUT_EXPO },
             },
           },
-    [isPhone],
+    [isPhone, tier],
   );
 }

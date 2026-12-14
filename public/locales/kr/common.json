@@ -55,7 +55,8 @@
     "filter_all": "전체",
     "filter_label": "카테고리별 기술 필터",
     "sphere_hint": "밀어서 회전 · 아이콘을 탭하세요",
-    "clear": "선택 해제"
+    "clear": "선택 해제",
+    "interactive_3d": "인터랙티브 3D"
   },
   "projects": {
     "title": "선정된 작품",
@@ -212,5 +213,12 @@
     "error_text": "예기치 않은 오류가 발생했습니다. 다시 시도하거나 홈으로 돌아가세요.",
     "retry": "다시 시도",
     "back_home": "홈으로 돌아가기"
+  },
+  "perf": {
+    "label": "애니메이션",
+    "auto": "자동",
+    "full": "전체",
+    "lite": "가볍게",
+    "off": "끄기"
   }
 }

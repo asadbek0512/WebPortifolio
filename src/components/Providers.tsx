@@ -2,6 +2,7 @@
 
 import { LanguageProvider } from '@/contexts/LanguageContext';
 import type { Translations } from '@/contexts/LanguageContext';
+import PerfRuntime from '@/components/PerfRuntime';
 
 interface ProvidersProps {
   children: React.ReactNode;
@@ -9,5 +10,10 @@ interface ProvidersProps {
 }
 
 export default function Providers({ children, initialTranslations }: ProvidersProps) {
-  return <LanguageProvider initialTranslations={initialTranslations}>{children}</LanguageProvider>;
+  return (
+    <LanguageProvider initialTranslations={initialTranslations}>
+      <PerfRuntime />
+      {children}
+    </LanguageProvider>
+  );
 }

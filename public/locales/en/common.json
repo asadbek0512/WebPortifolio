@@ -55,7 +55,8 @@
     "filter_all": "All",
     "filter_label": "Filter technologies by category",
     "sphere_hint": "Swipe to spin · tap an icon",
-    "clear": "Clear selection"
+    "clear": "Clear selection",
+    "interactive_3d": "Interactive 3D"
   },
   "projects": {
     "title": "Selected Works",
@@ -212,5 +213,12 @@
     "error_text": "An unexpected error occurred. You can try again or head back home.",
     "retry": "Try again",
     "back_home": "Back to home"
+  },
+  "perf": {
+    "label": "Animations",
+    "auto": "Auto",
+    "full": "Full",
+    "lite": "Light",
+    "off": "Off"
   }
 }

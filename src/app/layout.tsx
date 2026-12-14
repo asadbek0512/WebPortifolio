@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Space_Mono, Inter_Tight, Instrument_Serif } from 'next/font/google';
 import Providers from '@/components/Providers';
 import SkipLink from '@/components/SkipLink';
+import { PERF_BOOT_SCRIPT } from '@/lib/perfBootScript';
 import JsonLd from '@/components/JsonLd';
 import enTranslations from '../../public/locales/en/common.json';
 import type { Translations } from '@/contexts/LanguageContext';
@@ -21,6 +22,8 @@ const spaceMono = Space_Mono({
   weight: ['400', '700'],
   variable: '--font-space-mono',
   display: 'swap',
+  // mono is only used for small labels below the fold: don't compete with the hero fonts for bandwidth
+  preload: false,
 });
 
 const interTight = Inter_Tight({
@@ -88,7 +91,12 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${spaceMono.variable} ${interTight.variable} ${instrumentSerif.variable}`}
+      suppressHydrationWarning
     >
+      <head>
+        {/* picks the adaptive-quality CSS tier before first paint (see lib/perfTier.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: PERF_BOOT_SCRIPT }} />
+      </head>
       <body className="font-sans bg-bg text-ink antialiased">
         <JsonLd />
         <Providers initialTranslations={enTranslations as Translations}>

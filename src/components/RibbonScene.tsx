@@ -8,7 +8,7 @@ import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { usePageVisible } from '@/hooks/usePageVisible';
 import HeroShapes from '@/components/HeroShapes';
-import { detectQualityTier, isWebGlAvailable } from '@/lib/devicePerformance';
+import { isWebGlAvailable } from '@/lib/devicePerformance';
 import { readTilt } from '@/lib/deviceTilt';
 import type { MutableRefObject } from 'react';
 
@@ -19,6 +19,7 @@ const MOBILE_TIER_QUERY = '(max-width: 767px), (pointer: coarse)';
 const DPR_DESKTOP: [number, number] = [1, 1.75];
 const DPR_MOBILE: [number, number] = [1, 1.5];
 const DPR_DEGRADED = 1;
+const DPR_LITE: [number, number] = [1, 1];
 
 const COLOR_LIME = '#C6FF3D';
 const COLOR_TEAL = '#2DE0C4';
@@ -47,13 +48,14 @@ const MAX_DELTA_S = 0.05;
 
 const RIBBONS_DESKTOP = 9;
 const RIBBONS_MOBILE = 6;
-const RIBBONS_LOW_END = 4;
 const PARTICLES_PER_RIBBON_DESKTOP = 5600;
 const PARTICLES_PER_RIBBON_MOBILE = 3000;
-const PARTICLES_PER_RIBBON_LOW_END = 1500;
 const DUST_DESKTOP = 520;
 const DUST_MOBILE = 260;
-const DUST_LOW_END = 110;
+/** Lite tier: ~1/4 of the phone particle budget (4 × 1100 + 80 ≈ 4.5k vs 18k). */
+const RIBBONS_LITE = 4;
+const PARTICLES_PER_RIBBON_LITE = 1100;
+const DUST_LITE = 80;
 const DUST_SPREAD_X = 22;
 const DUST_SPREAD_Y = 11;
 const DUST_SPREAD_Z = 9;
@@ -281,30 +283,30 @@ function ParticleLayer({ buffers, uniforms }: ParticleLayerProps) {
 interface SceneProps {
   isMobile: boolean;
   postFx: boolean;
-  lowEnd: boolean;
+  lite: boolean;
   degraded: boolean;
 }
 
 interface RibbonsProps {
   isMobile: boolean;
-  lowEnd: boolean;
+  lite: boolean;
   pointerRef: MutableRefObject<THREE.Vector2>;
   touchingRef: MutableRefObject<boolean>;
 }
 
-function Ribbons({ isMobile, lowEnd, pointerRef, touchingRef }: RibbonsProps) {
+function Ribbons({ isMobile, lite, pointerRef, touchingRef }: RibbonsProps) {
   const groupRef = useRef<THREE.Group>(null);
   const mouseNdc = pointerRef;
   const mouseWorld = useRef(new THREE.Vector2(0, 0));
   const { camera, size, gl } = useThree();
 
-  const ribbonCount = isMobile ? (lowEnd ? RIBBONS_LOW_END : RIBBONS_MOBILE) : RIBBONS_DESKTOP;
-  const perRibbon = !isMobile
-    ? PARTICLES_PER_RIBBON_DESKTOP
-    : lowEnd
-      ? PARTICLES_PER_RIBBON_LOW_END
-      : PARTICLES_PER_RIBBON_MOBILE;
-  const dustCount = !isMobile ? DUST_DESKTOP : lowEnd ? DUST_LOW_END : DUST_MOBILE;
+  const ribbonCount = lite ? RIBBONS_LITE : isMobile ? RIBBONS_MOBILE : RIBBONS_DESKTOP;
+  const perRibbon = lite
+    ? PARTICLES_PER_RIBBON_LITE
+    : isMobile
+      ? PARTICLES_PER_RIBBON_MOBILE
+      : PARTICLES_PER_RIBBON_DESKTOP;
+  const dustCount = lite ? DUST_LITE : isMobile ? DUST_MOBILE : DUST_DESKTOP;
   const ribbonBuffers = useMemo(() => buildRibbonBuffers(ribbonCount, perRibbon), [ribbonCount, perRibbon]);
   const dustBuffers = useMemo(() => buildRibbonBuffers(1, dustCount), [dustCount]);
 
@@ -393,7 +395,7 @@ function Ribbons({ isMobile, lowEnd, pointerRef, touchingRef }: RibbonsProps) {
 
     // phones: the gyroscope (when granted) steers the virtual pointer; otherwise it drifts on its own after a pause
     const tilt = readTilt();
-    const gyroDriving = isMobile && !lowEnd && tilt.active && !touching.current;
+    const gyroDriving = isMobile && !lite && tilt.active && !touching.current;
     if (gyroDriving) {
       mouseNdc.current.x = THREE.MathUtils.damp(mouseNdc.current.x, tilt.x * GYRO_GAIN_X, GYRO_DAMP, delta);
       mouseNdc.current.y = THREE.MathUtils.damp(mouseNdc.current.y, -tilt.y * GYRO_GAIN_Y, GYRO_DAMP, delta);
@@ -474,15 +476,15 @@ function Ribbons({ isMobile, lowEnd, pointerRef, touchingRef }: RibbonsProps) {
   );
 }
 
-function Scene({ isMobile, postFx, lowEnd, degraded }: SceneProps) {
+function Scene({ isMobile, postFx, lite, degraded }: SceneProps) {
   const pointerRef = useRef(new THREE.Vector2(0, 0));
   const touchingRef = useRef(false);
   return (
     <>
       <color attach="background" args={[COLOR_BACKGROUND]} />
-      <Ribbons isMobile={isMobile} lowEnd={lowEnd} pointerRef={pointerRef} touchingRef={touchingRef} />
-      {isMobile && (
-        <HeroShapes pointerRef={pointerRef} touchingRef={touchingRef} lite={lowEnd || degraded} />
+      <Ribbons isMobile={isMobile} lite={lite} pointerRef={pointerRef} touchingRef={touchingRef} />
+      {isMobile && !lite && (
+        <HeroShapes pointerRef={pointerRef} touchingRef={touchingRef} lite={degraded} />
       )}
       {postFx && (
         <EffectComposer multisampling={0}>
@@ -526,26 +528,26 @@ class SceneErrorBoundary extends Component<BoundaryProps, { failed: boolean }> {
 /* ───────────────────────── public component ───────────────────────── */
 
 interface RibbonSceneProps {
+  /** Lite tier: ~1/4 particles, dpr 1, no bloom / extra shapes / gyro. */
+  lite?: boolean;
   /** Called when WebGL is unavailable or the context is lost. */
   onUnavailable?: () => void;
   /** Called after the first frame renders, so the parent can fade the canvas in. */
   onReady?: () => void;
 }
 
-export default function RibbonScene({ onUnavailable, onReady }: RibbonSceneProps) {
+export default function RibbonScene({ lite = false, onUnavailable, onReady }: RibbonSceneProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isMobile, setIsMobile] = useState<boolean | null>(null);
   const [isActive, setIsActive] = useState(true);
   const pageVisible = usePageVisible();
   const [dprDegraded, setDprDegraded] = useState(false);
-  const [lowEnd, setLowEnd] = useState(false);
 
   useEffect(() => {
     if (!isWebGlAvailable()) {
       onUnavailable?.();
       return;
     }
-    setLowEnd(detectQualityTier() === 'low');
     setIsMobile(window.matchMedia(MOBILE_TIER_QUERY).matches);
   }, [onUnavailable]);
 
@@ -561,7 +563,9 @@ export default function RibbonScene({ onUnavailable, onReady }: RibbonSceneProps
   }, []);
 
   const mobile = isMobile === true;
-  const dpr: [number, number] = dprDegraded
+  const dpr: [number, number] = lite
+    ? DPR_LITE
+    : dprDegraded
     ? [DPR_DEGRADED, DPR_DEGRADED]
     : mobile
       ? DPR_MOBILE
@@ -579,20 +583,22 @@ export default function RibbonScene({ onUnavailable, onReady }: RibbonSceneProps
             gl={{
               antialias: false,
               alpha: false,
-              powerPreference: 'high-performance',
+              powerPreference: lite ? 'default' : 'high-performance',
               stencil: false,
               depth: false,
             }}
             onCreated={({ gl }) => {
               gl.domElement.addEventListener('webglcontextlost', (event) => {
                 event.preventDefault();
+                // a deliberate unmount (forceContextLoss on a detached canvas) is not a failure
+                if (!gl.domElement.isConnected) return;
                 onUnavailable?.();
               });
               onReady?.();
             }}
           >
             <PerformanceMonitor onDecline={() => setDprDegraded(true)} />
-            <Scene isMobile={mobile} postFx={!mobile} lowEnd={lowEnd} degraded={dprDegraded} />
+            <Scene isMobile={mobile} postFx={!mobile && !lite} lite={lite} degraded={dprDegraded} />
           </Canvas>
         </SceneErrorBoundary>
       )}

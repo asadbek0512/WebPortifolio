@@ -1,12 +1,10 @@
 'use client';
 
 import { useEffect } from 'react';
-import Lenis from 'lenis';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import type Lenis from 'lenis';
+import { usePerfTier } from '@/hooks/usePerfTier';
 
-gsap.registerPlugin(ScrollTrigger);
-
+const FINE_POINTER_QUERY = '(hover: hover) and (pointer: fine)';
 const LENIS_DURATION_S = 1.15;
 const LENIS_WHEEL_MULTIPLIER = 0.95;
 const MS_PER_SECOND = 1000;
@@ -44,32 +42,54 @@ export function scrollToTarget(target: string | HTMLElement): void {
 }
 
 export default function SmoothScroll({ children }: { children: React.ReactNode }) {
+  const tier = usePerfTier();
+  const smooth = tier === 'full';
+
   useEffect(() => {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) return undefined;
+    // touch devices keep the browser's native momentum scrolling: no Lenis, no gsap, no extra rAF loop
+    if (!smooth || reducedMotion || !window.matchMedia(FINE_POINTER_QUERY).matches) return undefined;
 
-    const lenis = new Lenis({
-      duration: LENIS_DURATION_S,
-      wheelMultiplier: LENIS_WHEEL_MULTIPLIER,
-      smoothWheel: true,
-      // touch keeps the browser's native momentum scrolling (iOS / Android feel)
-      syncTouch: false,
-    });
-    lenisInstance = lenis;
+    let disposed = false;
+    let cleanup: (() => void) | null = null;
 
-    lenis.on('scroll', ScrollTrigger.update);
-    const tick = (time: number): void => {
-      lenis.raf(time * MS_PER_SECOND);
+    const boot = async (): Promise<void> => {
+      const [{ default: LenisCtor }, { default: gsap }, { ScrollTrigger }] = await Promise.all([
+        import('lenis'),
+        import('gsap'),
+        import('gsap/ScrollTrigger'),
+      ]);
+      if (disposed) return;
+      gsap.registerPlugin(ScrollTrigger);
+
+      const lenis = new LenisCtor({
+        duration: LENIS_DURATION_S,
+        wheelMultiplier: LENIS_WHEEL_MULTIPLIER,
+        smoothWheel: true,
+        syncTouch: false,
+      });
+      lenisInstance = lenis;
+
+      lenis.on('scroll', ScrollTrigger.update);
+      const tick = (time: number): void => {
+        lenis.raf(time * MS_PER_SECOND);
+      };
+      gsap.ticker.add(tick);
+      gsap.ticker.lagSmoothing(0);
+
+      cleanup = () => {
+        gsap.ticker.remove(tick);
+        lenis.destroy();
+        lenisInstance = null;
+      };
     };
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
+    void boot();
 
     return () => {
-      gsap.ticker.remove(tick);
-      lenis.destroy();
-      lenisInstance = null;
+      disposed = true;
+      cleanup?.();
     };
-  }, []);
+  }, [smooth]);
 
   return <>{children}</>;
 }

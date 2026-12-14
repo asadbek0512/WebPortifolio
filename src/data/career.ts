@@ -36,7 +36,7 @@ export interface EducationEntry {
 export const EDUCATION: readonly EducationEntry[] = [
   {
     id: 'bucheon',
-    logoSrc: '/bucheon-logo.png',
+    logoSrc: '/bucheon-logo.webp',
     fallbackText: 'BU',
     universityKey: 'education.university',
     universityKrKey: 'education.university_kr',

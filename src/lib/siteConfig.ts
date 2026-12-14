@@ -18,7 +18,7 @@ export const SITE_DESCRIPTION =
 export const THEME_COLOR = '#05070A';
 export const ACCENT_COLOR = '#C6FF3D';
 
-export const JOB_TITLE = 'Full Stack Developer';
+export const JOB_TITLE = 'Full-Stack Developer';
 export const LOCALITY = 'Seoul';
 export const COUNTRY = 'South Korea';
 

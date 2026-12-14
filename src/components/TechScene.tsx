@@ -681,6 +681,8 @@ export default function TechScene({
         onCreated={({ gl }) => {
           gl.domElement.addEventListener('webglcontextlost', (event) => {
             event.preventDefault();
+            // a deliberate unmount (forceContextLoss on a detached canvas) is not a failure
+            if (!gl.domElement.isConnected) return;
             onUnavailable?.();
           });
           onReady?.();

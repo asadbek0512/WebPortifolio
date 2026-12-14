@@ -8,10 +8,13 @@ import { scrollToTarget } from '@/components/SmoothScroll';
 import { SocialRow } from '@/components/SocialLinks';
 import { useIdleAfterLoad } from '@/hooks/useIdleAfterLoad';
 import { useIsPhone } from '@/hooks/useIsPhone';
+import { useCanvasSlot } from '@/hooks/useCanvasSlot';
+import { usePerfTier } from '@/hooks/usePerfTier';
 import { useTiltPermission } from '@/hooks/useDeviceTilt';
 import SplitText from '@/components/SplitText';
 import HeroCssShapes from '@/components/HeroCssShapes';
-import { detectQualityTier } from '@/lib/devicePerformance';
+import { PHONE_CANVAS_LIMIT, UNLIMITED_CANVASES } from '@/lib/canvasSlots';
+import { reportWebGlFailure } from '@/lib/perfTier';
 import { requestTilt } from '@/lib/deviceTilt';
 import { haptic, HAPTIC_SELECT_MS } from '@/lib/haptics';
 
@@ -25,6 +28,8 @@ const SCROLL_FADE_END = 0.7;
 const SCROLL_LIFT_PX = -90;
 const SCROLL_BLUR_PX = 10;
 const CANVAS_FADE_S = 1.6;
+/** Lite tier: let hydration + first paint settle before the (only) canvas boots. */
+const LITE_SCENE_EXTRA_DELAY_MS = 700;
 /** Phones keep ONE heavy canvas alive: the hero scene is torn down once it is this far (0.6 screens) from the viewport. */
 const HERO_KEEP_ALIVE_MARGIN = '60% 0px 60% 0px';
 const LETTER_STEP_S = 0.034;
@@ -46,7 +51,10 @@ export default function Hero() {
   const [webGlFailed, setWebGlFailed] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
 
-  const handleUnavailable = useCallback(() => setWebGlFailed(true), []);
+  const handleUnavailable = useCallback(() => {
+    setWebGlFailed(true);
+    reportWebGlFailure();
+  }, []);
   const handleReady = useCallback(() => setSceneReady(true), []);
 
   const { scrollYProgress } = useScroll({
@@ -60,22 +68,36 @@ export default function Hero() {
     [0, SCROLL_FADE_END],
     ['blur(0px)', `blur(${SCROLL_BLUR_PX}px)`],
   );
+  const tier = usePerfTier();
+  const isFull = tier === 'full';
 
   // static fallback until we know motion is allowed (also covers SSR)
   const [canAnimate, setCanAnimate] = useState(false);
   useEffect(() => {
     setCanAnimate(prefersReducedMotion === false);
   }, [prefersReducedMotion]);
-  const idleAfterLoad = useIdleAfterLoad();
+  const idleAfterLoad = useIdleAfterLoad(isFull ? 0 : LITE_SCENE_EXTRA_DELAY_MS);
   const isPhone = useIsPhone();
   const heroNear = useInView(sectionRef, { margin: HERO_KEEP_ALIVE_MARGIN });
-  const [lowEnd, setLowEnd] = useState(false);
+  // full: desktop always renders, phones tear the scene down when far. lite: one canvas, only while near. minimal: never.
+  const wantScene =
+    canAnimate &&
+    idleAfterLoad &&
+    !webGlFailed &&
+    tier !== 'minimal' &&
+    (isFull ? (isPhone ? heroNear : true) : heroNear);
+  const showScene = useCanvasSlot('hero', wantScene, isFull ? UNLIMITED_CANVASES : PHONE_CANVAS_LIMIT);
+  // pause the hero's CSS loops (drift, pulse, scroll hint, css shapes) once it is scrolled away
   useEffect(() => {
-    setLowEnd(detectQualityTier() === 'low');
+    const node = sectionRef.current;
+    if (!node) return undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      node.dataset.offscreen = String(!entry.isIntersecting);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
   }, []);
-  // phones: unmount the (GPU-heavy) hero canvas while far away so the tech sphere is the only live canvas
-  const showScene = canAnimate && idleAfterLoad && !webGlFailed && (isPhone ? heroNear : true);
-  const tiltEligible = Boolean(isPhone) && canAnimate && !webGlFailed && !lowEnd;
+  const tiltEligible = Boolean(isPhone) && canAnimate && !webGlFailed && isFull;
 
   return (
     <section
@@ -105,12 +127,12 @@ export default function Hero() {
               'linear-gradient(152deg, transparent 38%, rgba(45,224,196,0.14) 50%, rgba(198,255,61,0.12) 58%, transparent 68%),' +
               'radial-gradient(45% 30% at 22% 24%, rgba(198,255,61,0.26), transparent 70%),' +
               'radial-gradient(40% 28% at 82% 34%, rgba(45,224,196,0.22), transparent 70%)',
-            filter: 'blur(14px)',
+            ...(isFull ? { filter: 'blur(14px)' } : {}),
           }}
         />
       </div>
 
-      {isPhone && (webGlFailed || prefersReducedMotion === true) && <HeroCssShapes />}
+      {isPhone && (webGlFailed || prefersReducedMotion === true || tier === 'minimal') && <HeroCssShapes />}
 
       {showScene && (
         <motion.div
@@ -120,7 +142,7 @@ export default function Hero() {
           animate={{ opacity: sceneReady ? 1 : 0 }}
           transition={{ duration: CANVAS_FADE_S, ease: 'easeOut' }}
         >
-          <RibbonScene onUnavailable={handleUnavailable} onReady={handleReady} />
+          <RibbonScene lite={!isFull} onUnavailable={handleUnavailable} onReady={handleReady} />
         </motion.div>
       )}
 
@@ -147,7 +169,7 @@ export default function Hero() {
       />
 
       <motion.div
-        style={{ opacity: contentOpacity, y: contentY, filter: contentBlur }}
+        style={isFull ? { opacity: contentOpacity, y: contentY, filter: contentBlur } : { opacity: contentOpacity, y: contentY }}
         className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center text-center"
       >
         <div className="flex w-full flex-col items-center">
