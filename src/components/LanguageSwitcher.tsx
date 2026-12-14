@@ -49,7 +49,7 @@ export default function LanguageSwitcher({ variant = 'default' }: LanguageSwitch
       {/* Language Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center gap-2 rounded-full border border-gold/50 text-gold hover:bg-gold/10 transition-all duration-300 ${
+        className={`flex items-center gap-2 rounded-full glass border-white/10 text-ink/85 hover:border-accent/60 hover:text-accent transition-all duration-300 ${
           isSmall ? 'px-2.5 py-1.5' : 'px-3 py-2'
         }`}
         aria-label="Select language"
@@ -72,7 +72,7 @@ export default function LanguageSwitcher({ variant = 'default' }: LanguageSwitch
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            className={`absolute top-full right-0 mt-2 bg-[#111111] border border-[rgba(201,168,76,0.3)] rounded-[8px] py-2 shadow-[0_8px_32px_rgba(0,0,0,0.6)] z-[9999] ${
+            className={`absolute top-full right-0 mt-2 glass-strong rounded-2xl py-2 shadow-[0_8px_32px_rgba(0,0,0,0.6)] z-[9999] ${
               isSmall ? 'w-32' : 'w-40'
             }`}
             initial={{ opacity: 0, y: -8, scale: 0.95 }}
@@ -84,16 +84,16 @@ export default function LanguageSwitcher({ variant = 'default' }: LanguageSwitch
               <button
                 key={lang.code}
                 onClick={() => handleLanguageChange(lang.code)}
-                className={`w-full flex items-center gap-2 px-4 py-2.5 transition-colors hover:bg-[rgba(201,168,76,0.05)] ${
+                className={`w-full flex items-center gap-2 px-4 py-2.5 transition-colors hover:bg-white/[0.06] ${
                   isSmall ? 'text-xs' : 'text-sm'
                 } ${
-                  locale === lang.code ? 'text-gold' : 'text-[#F5F0E8]'
-                } ${index < languages.length - 1 ? 'border-b border-[rgba(201,168,76,0.08)]' : ''}`}
+                  locale === lang.code ? 'text-accent' : 'text-ink'
+                } ${index < languages.length - 1 ? 'border-b border-white/[0.06]' : ''}`}
               >
                 <span className={isSmall ? 'text-base' : 'text-xl'}>{lang.flag}</span>
                 <span className="font-body">{lang.name}</span>
                 {locale === lang.code && (
-                  <svg className={`text-gold ${isSmall ? 'w-3 h-3' : 'w-4 h-4'}`} fill="currentColor" viewBox="0 0 20 20">
+                  <svg className={`text-accent ${isSmall ? 'w-3 h-3' : 'w-4 h-4'}`} fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                   </svg>
                 )}

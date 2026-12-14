@@ -97,7 +97,9 @@
     "nova_desc11": "Docker, Docker Compose로 개발·스테이징·프로덕션 환경을 완전 컨테이너화, 환경 차이로 인한 배포 오류 제거",
     "nova_desc12": "Nginx 리버스 프록시 설정 및 SSL 인증서 적용, VPS 서버에서 무중단 프로덕션 운영",
     "nova_desc13": "Redux Toolkit, Zustand, TanStack Query를 프로젝트 성격에 맞게 선택 적용, 상태 관리 복잡도 최소화",
-    "nova_desc14": "Next.js App Router 기반 다국어 i18n 시스템을 설계·적용, 다양한 언어 사용자 경험의 일관성 확보"
+    "nova_desc14": "Next.js App Router 기반 다국어 i18n 시스템을 설계·적용, 다양한 언어 사용자 경험의 일관성 확보",
+    "headline_pre": "실제 서비스를",
+    "headline_accent": "실제 팀과 함께 만들었습니다."
   },
   "education": {
     "title": "학력",
@@ -106,7 +108,9 @@
     "degree": "정보통신공학과 학사",
     "degree_kr": "정보통신공학과 학사",
     "period": "2021년 3월 – 2025년 2월",
-    "description": "정보통신공학 전공으로 Python, Java 같은 언어 프로그래밍, Arduino 기반 로봇 제작, 카메라 객체 탐지 등 다양한 실습 경험 보유. 팀 프로젝트를 통한 문제 해결 및 협업 역량 함양."
+    "description": "정보통신공학 전공으로 Python, Java 같은 언어 프로그래밍, Arduino 기반 로봇 제작, 카메라 객체 탐지 등 다양한 실습 경험 보유. 팀 프로젝트를 통한 문제 해결 및 협업 역량 함양.",
+    "headline_pre": "탄탄한 공학",
+    "headline_accent": "기초."
   },
   "contact": {
     "title": "연락하기",
@@ -118,7 +122,30 @@
     "email": "이메일",
     "github": "깃허브",
     "linkedin": "링크드인",
-    "telegram": "텔레그램"
+    "telegram": "텔레그램",
+    "headline_pre": "함께 멋진 것을",
+    "headline_accent": "만들어 봐요.",
+    "lead": "프로젝트, 아이디어 또는 제안이 있으신가요? 편하게 메시지를 남겨 주세요.",
+    "direct_title": "직접 연락하시겠어요?",
+    "form_title": "메시지 보내기",
+    "name_placeholder": "성함",
+    "email_placeholder": "you@example.com",
+    "message_placeholder": "프로젝트에 대해 알려 주세요…",
+    "sending": "보내는 중…",
+    "success_title": "메시지가 전송되었습니다",
+    "success_text": "감사합니다! 곧 답장드리겠습니다.",
+    "send_another": "다른 메시지 보내기",
+    "error_generic": "문제가 발생했습니다. 다시 시도해 주세요.",
+    "rate_limited": "메시지를 너무 많이 보냈습니다. 나중에 다시 시도해 주세요.",
+    "unavailable_text": "현재 문의 양식을 사용할 수 없습니다. 이메일로 직접 연락해 주세요.",
+    "unavailable_cta": "이메일로 보내기",
+    "errors": {
+      "required": "필수 입력 항목입니다.",
+      "too_short": "조금 더 자세히 적어 주세요.",
+      "too_long": "내용이 너무 깁니다.",
+      "invalid_email": "올바른 이메일 주소를 입력해 주세요.",
+      "invalid": "허용되지 않는 문자가 있습니다."
+    }
   },
   "languages": {
     "en": "English",
@@ -140,6 +167,7 @@
     "copyright": "모든 권리 보유.",
     "built_with": "Next.js & ♥ 로 제작됨",
     "full_stack_dev": "풀스택 개발자",
-    "seoul_korea": "서울, 대한민국"
+    "seoul_korea": "서울, 대한민국",
+    "back_to_top": "맨 위로"
   }
 }

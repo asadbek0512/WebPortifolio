@@ -97,7 +97,9 @@
     "nova_desc11": "Containerized development, staging, and production environments using Docker/Docker Compose to eliminate deployment errors.",
     "nova_desc12": "Configured Nginx reverse proxies and SSL certificates for zero-downtime production operations on VPS servers.",
     "nova_desc13": "Minimized state management complexity by selectively applying Redux Toolkit, Zustand, or TanStack Query based on project needs.",
-    "nova_desc14": "Designed and implemented multi-language i18n systems based on Next.js App Router, ensuring a consistent user experience."
+    "nova_desc14": "Designed and implemented multi-language i18n systems based on Next.js App Router, ensuring a consistent user experience.",
+    "headline_pre": "Shipping real products",
+    "headline_accent": "with real teams."
   },
   "education": {
     "title": "Education",
@@ -106,7 +108,9 @@
     "degree": "B.S. in Information & Communication Engineering",
     "degree_kr": "정보통신공학과 학사",
     "period": "Mar 2021 – Feb 2025",
-    "description": "Located in Bucheon, South Korea. Specialized in Information & Communication Engineering, with hands-on experience in Python/Java programming, Arduino-based robotics, and AI-driven object detection. Developed strong engineering problem-solving and collaboration skills through various team projects."
+    "description": "Located in Bucheon, South Korea. Specialized in Information & Communication Engineering, with hands-on experience in Python/Java programming, Arduino-based robotics, and AI-driven object detection. Developed strong engineering problem-solving and collaboration skills through various team projects.",
+    "headline_pre": "A strong engineering",
+    "headline_accent": "foundation."
   },
   "contact": {
     "title": "Get In Touch",
@@ -118,7 +122,30 @@
     "email": "Email",
     "github": "GitHub",
     "linkedin": "LinkedIn",
-    "telegram": "Telegram"
+    "telegram": "Telegram",
+    "headline_pre": "Let's build something",
+    "headline_accent": "remarkable.",
+    "lead": "Have a project, an idea or a role in mind? Tell me about it — I'd love to hear from you.",
+    "direct_title": "Prefer a direct line?",
+    "form_title": "Send a message",
+    "name_placeholder": "Your name",
+    "email_placeholder": "you@example.com",
+    "message_placeholder": "Tell me about your project…",
+    "sending": "Sending…",
+    "success_title": "Message sent",
+    "success_text": "Thanks! I'll get back to you soon.",
+    "send_another": "Send another message",
+    "error_generic": "Something went wrong. Please try again.",
+    "rate_limited": "Too many messages. Please try again later.",
+    "unavailable_text": "The contact form isn't available right now. Please email me directly instead.",
+    "unavailable_cta": "Email me instead",
+    "errors": {
+      "required": "This field is required.",
+      "too_short": "Please write a little more.",
+      "too_long": "That is too long.",
+      "invalid_email": "Enter a valid email address.",
+      "invalid": "Please remove unsupported characters."
+    }
   },
   "languages": {
     "en": "English",
@@ -140,6 +167,7 @@
     "copyright": "All rights reserved.",
     "built_with": "Built with Next.js & ♥",
     "full_stack_dev": "Full Stack Developer",
-    "seoul_korea": "Seoul, South Korea"
+    "seoul_korea": "Seoul, South Korea",
+    "back_to_top": "Back to top"
   }
 }

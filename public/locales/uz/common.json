@@ -97,7 +97,9 @@
     "nova_desc11": "Docker va Docker Compose yordamida barcha muhitlarni konteynerizatsiya qilish va muhitlar farqi sababli yuzaga keladigan xatolarni bartaraf etish.",
     "nova_desc12": "Nginx reverse proxy va SSL sertifikatlarini sozlash, VPS serverlarida uzluksiz ish faoliyatini ta'minlash.",
     "nova_desc13": "Redux Toolkit, Zustand va TanStack Query-dan loyiha ehtiyojiga qarab foydalanish orqali holat boshqaruvi murakkabligini minimallashtirish.",
-    "nova_desc14": "Next.js App Router asosida ko'p tilli i18n tizimini loyihalash va joriy qilish orqali barcha foydalanuvchilar uchun bir xil tajribani ta'minlash."
+    "nova_desc14": "Next.js App Router asosida ko'p tilli i18n tizimini loyihalash va joriy qilish orqali barcha foydalanuvchilar uchun bir xil tajribani ta'minlash.",
+    "headline_pre": "Real mahsulotlarni",
+    "headline_accent": "real jamoalar bilan yaratdim."
   },
   "education": {
     "title": "Ta'lim",
@@ -106,7 +108,9 @@
     "degree": "Axborot va kommunikatsiya muhandisligi bakalavri",
     "degree_kr": "정보통신공학과 학사",
     "period": "Mar 2021 – Fev 2025",
-    "description": "Janubiy Koreyaning Bucheon shahrida joylashgan. Axborot va kommunikatsiya muhandisligi mutaxassisligi bo'yicha Python/Java dasturlash, Arduino asosidagi robototexnika va AI-ga asoslangan ob'ektlarni aniqlash bo'yicha amaliy tajribaga ega."
+    "description": "Janubiy Koreyaning Bucheon shahrida joylashgan. Axborot va kommunikatsiya muhandisligi mutaxassisligi bo'yicha Python/Java dasturlash, Arduino asosidagi robototexnika va AI-ga asoslangan ob'ektlarni aniqlash bo'yicha amaliy tajribaga ega.",
+    "headline_pre": "Mustahkam muhandislik",
+    "headline_accent": "poydevori."
   },
   "contact": {
     "title": "Bog'lanish",
@@ -118,7 +122,30 @@
     "email": "Email",
     "github": "GitHub",
     "linkedin": "LinkedIn",
-    "telegram": "Telegram"
+    "telegram": "Telegram",
+    "headline_pre": "Keling, ajoyib narsa",
+    "headline_accent": "yaratamiz.",
+    "lead": "Loyiha, g'oya yoki taklifingiz bormi? Menga yozing — mamnuniyat bilan tinglayman.",
+    "direct_title": "Bevosita bog'lanmoqchimisiz?",
+    "form_title": "Xabar yuborish",
+    "name_placeholder": "Ismingiz",
+    "email_placeholder": "siz@example.com",
+    "message_placeholder": "Loyihangiz haqida yozing…",
+    "sending": "Yuborilmoqda…",
+    "success_title": "Xabar yuborildi",
+    "success_text": "Rahmat! Tez orada javob beraman.",
+    "send_another": "Yana xabar yuborish",
+    "error_generic": "Nimadir xato ketdi. Qaytadan urinib ko'ring.",
+    "rate_limited": "Juda ko'p xabar yuborildi. Keyinroq urinib ko'ring.",
+    "unavailable_text": "Aloqa formasi hozircha ishlamayapti. Iltimos, to'g'ridan-to'g'ri email orqali yozing.",
+    "unavailable_cta": "Email orqali yozish",
+    "errors": {
+      "required": "Bu maydon to'ldirilishi shart.",
+      "too_short": "Biroz batafsilroq yozing.",
+      "too_long": "Matn juda uzun.",
+      "invalid_email": "To'g'ri email manzilini kiriting.",
+      "invalid": "Yaroqsiz belgilar mavjud."
+    }
   },
   "languages": {
     "en": "English",
@@ -140,6 +167,7 @@
     "copyright": "Barcha huquqlar himoyalangan.",
     "built_with": "Next.js & ♥ bilan yaratilgan",
     "full_stack_dev": "Full Stack Dasturchi",
-    "seoul_korea": "Seul, Janubiy Koreya"
+    "seoul_korea": "Seul, Janubiy Koreya",
+    "back_to_top": "Yuqoriga"
   }
 }
