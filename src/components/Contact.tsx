@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import type { ChangeEvent, FormEvent } from 'react';
+import type { ChangeEvent, CSSProperties, FormEvent } from 'react';
 import { MotionConfig, motion } from 'framer-motion';
 import type { Variants } from 'framer-motion';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -10,7 +10,9 @@ import { CONTACT_FIELDS, CONTACT_LIMITS, hasErrors, validateContact } from '@/li
 import type { ContactErrorCode, ContactErrors, ContactField, ContactInput } from '@/lib/contactValidation';
 import SocialIcon from '@/components/SocialIcons';
 import { SocialCards } from '@/components/SocialLinks';
+import { useIsPhone } from '@/hooks/useIsPhone';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { haptic, hapticSuccess, HAPTIC_SELECT_MS } from '@/lib/haptics';
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const STAGGER_S = 0.1;
@@ -20,6 +22,10 @@ const CARD_DURATION_S = 1.2;
 const CARD_OFFSET_PX = 60;
 const CARD_START_SCALE = 0.97;
 const VIEWPORT_MARGIN = '-80px';
+const PHONE_CARD_TILT_DEG = 11;
+const PHONE_PERSPECTIVE_PX = 1000;
+const PRESS_SPRING = { type: 'spring', stiffness: 520, damping: 22, mass: 0.7 } as const;
+const PRESS_SCALE = 0.96;
 
 const CONTACT_ENDPOINT = '/api/contact';
 const STATUS_RATE_LIMITED = 429;
@@ -166,6 +172,7 @@ function ArrowIcon() {
 export default function Contact() {
   const { t } = useLanguage();
   const reduced = usePrefersReducedMotion();
+  const isPhone = useIsPhone();
   const [values, setValues] = useState<ContactInput>(EMPTY_VALUES);
   const [honeypot, setHoneypot] = useState('');
   const [errors, setErrors] = useState<ContactErrors>({});
@@ -211,6 +218,7 @@ export default function Contact() {
 
       if (response.ok) {
         setStatus('success');
+        hapticSuccess();
         setValues(EMPTY_VALUES);
         return;
       }
@@ -250,8 +258,18 @@ export default function Contact() {
       >
         <motion.div
           className="relative mx-auto max-w-6xl"
-          initial={{ opacity: 0, y: reduced ? 0 : CARD_OFFSET_PX, scale: reduced ? 1 : CARD_START_SCALE }}
-          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          initial={{
+            opacity: 0,
+            y: reduced ? 0 : CARD_OFFSET_PX,
+            scale: reduced ? 1 : CARD_START_SCALE,
+            ...(isPhone && !reduced ? { rotateX: PHONE_CARD_TILT_DEG, transformPerspective: PHONE_PERSPECTIVE_PX } : {}),
+          }}
+          whileInView={{
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            ...(isPhone && !reduced ? { rotateX: 0, transformPerspective: PHONE_PERSPECTIVE_PX } : {}),
+          }}
           viewport={{ once: true, margin: VIEWPORT_MARGIN }}
           transition={{ duration: reduced ? 0 : CARD_DURATION_S, ease: EASE_OUT_EXPO }}
         >
@@ -273,6 +291,12 @@ export default function Contact() {
               aria-hidden="true"
               className="pointer-events-none absolute -bottom-28 -left-16 h-64 w-64 rounded-full bg-[#2DE0C4]/35 blur-3xl"
             />
+            {/* phones: slow-drifting aurora over the lime card */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 md:hidden">
+              <span className="aurora-blob aurora-blob-a -left-10 top-1/4 h-56 w-56 bg-white/55" />
+              <span className="aurora-blob aurora-blob-b -right-12 top-[55%] h-64 w-64 bg-[#2DE0C4]/45" />
+              <span className="aurora-blob aurora-blob-a left-1/3 -top-10 h-40 w-40 bg-[#F6FFC4]/70" />
+            </div>
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 opacity-[0.07]"
@@ -326,7 +350,7 @@ export default function Contact() {
                   </p>
                   <ul className="grid gap-2.5">
                     {CONTACT_LINKS.filter((link) => link.id === 'email').map((link) => (
-                      <li key={link.id}>
+                      <li key={link.id} className="min-w-0">
                         <a
                           href={link.href}
                           {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
@@ -355,7 +379,10 @@ export default function Contact() {
               </motion.div>
 
               {/* form */}
-              <div className="min-w-0 rounded-[1.5rem] border border-white/10 bg-[#06080C] p-5 text-ink shadow-[0_24px_70px_rgba(5,7,10,0.45)] sm:p-7 md:rounded-[2rem] md:p-8">
+              <div
+                style={{ '--conic-fill': '#06080C' } as CSSProperties}
+                className="conic-m min-w-0 rounded-[1.5rem] border border-white/10 bg-[#06080C] p-5 text-ink shadow-[0_24px_70px_rgba(5,7,10,0.45)] sm:p-7 md:rounded-[2rem] md:p-8"
+              >
                 <div aria-live="polite" role="status">
                   {status === 'success' && (
                     <div className="flex min-h-[22rem] flex-col items-start justify-center gap-4">
@@ -468,10 +495,13 @@ export default function Contact() {
                       counter={`${values.message.length}/${CONTACT_LIMITS.messageMax}`}
                     />
 
-                    <button
+                    <motion.button
                       type="submit"
                       disabled={submitting}
-                      className={`group flex w-full items-center justify-center gap-2.5 min-h-[3.5rem] rounded-full bg-accent px-6 py-4 text-[15px] font-semibold uppercase tracking-[0.16em] text-bg shadow-accent-glow transition-[box-shadow,opacity,transform] duration-300 hover:shadow-accent-glow active:scale-[0.98] disabled:cursor-wait disabled:opacity-80 ${FOCUS_RING}`}
+                      onClick={() => haptic(HAPTIC_SELECT_MS)}
+                      whileTap={{ scale: PRESS_SCALE }}
+                      transition={PRESS_SPRING}
+                      className={`group flex w-full items-center justify-center gap-2.5 min-h-[3.5rem] rounded-full bg-accent px-6 py-4 text-[15px] font-semibold uppercase tracking-[0.16em] text-bg shadow-accent-glow transition-[box-shadow,opacity] duration-300 hover:shadow-accent-glow disabled:cursor-wait disabled:opacity-80 ${FOCUS_RING}`}
                     >
                       {submitting ? (
                         <>
@@ -486,7 +516,7 @@ export default function Contact() {
                           </span>
                         </>
                       )}
-                    </button>
+                    </motion.button>
                   </form>
                 )}
               </div>

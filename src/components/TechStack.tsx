@@ -4,13 +4,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import { motion, useInView, useReducedMotion, useScroll } from 'framer-motion';
+import { AnimatePresence, motion, useInView, useReducedMotion, useScroll } from 'framer-motion';
 import type { Variants } from 'framer-motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useDepthVariants } from '@/hooks/useDepthVariants';
+import { detectQualityTier } from '@/lib/devicePerformance';
+import { haptic, HAPTIC_SELECT_MS, HAPTIC_TAP_MS } from '@/lib/haptics';
+import type { SphereFilter } from '@/components/TechSphere';
 import {
   TECH_BRANDS,
   TECH_CATEGORIES,
+  TECH_SPHERE_ENTRIES,
   TECH_STACK,
   getMonogram,
   getTechIconSrc,
@@ -18,6 +23,7 @@ import {
 import type { TechCategory } from '@/data/techStack';
 
 const TechScene = dynamic(() => import('@/components/TechScene'), { ssr: false });
+const TechSphere = dynamic(() => import('@/components/TechSphere'), { ssr: false });
 
 const DESKTOP_QUERY = '(min-width: 768px)';
 const NEAR_VIEWPORT_MARGIN = '240px 0px 240px 0px';
@@ -35,16 +41,6 @@ const CARD_RISE_PX = 36;
 const STAGE_RISE_PX = 40;
 const CATEGORY_INDEX_PAD = 2;
 
-const headerVariants: Variants = {
-  hidden: { opacity: 0, y: 28, filter: 'blur(8px)' },
-  visible: {
-    opacity: 1,
-    y: 0,
-    filter: 'blur(0px)',
-    transition: { duration: REVEAL_DURATION_S, ease: EASE_OUT_EXPO },
-  },
-};
-
 const lineVariants: Variants = {
   hidden: { y: '110%' },
   visible: { y: '0%', transition: { duration: REVEAL_DURATION_S + LINE_EXTRA_S, ease: EASE_OUT_EXPO } },
@@ -59,16 +55,25 @@ const cardVariants: Variants = {
   }),
 };
 
-type StageMode = 'pending' | 'scene' | 'grid';
+type StageMode = 'pending' | 'scene' | 'sphere' | 'grid';
+
+const FILTER_ORDER: readonly SphereFilter[] = ['all', ...TECH_CATEGORIES];
 
 export default function TechStack() {
   const { t } = useLanguage();
+  const headerVariants = useDepthVariants();
   const stageRef = useRef<HTMLDivElement>(null);
   const prefersReducedMotion = useReducedMotion();
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const [webGlFailed, setWebGlFailed] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
   const [sceneRequested, setSceneRequested] = useState(false);
+  const [filter, setFilter] = useState<SphereFilter>('all');
+  const [selectedName, setSelectedName] = useState<string | null>(null);
+  const [lowEnd, setLowEnd] = useState(false);
+  useEffect(() => {
+    setLowEnd(detectQualityTier() === 'low');
+  }, []);
 
   const nearViewport = useInView(stageRef, { margin: NEAR_VIEWPORT_MARGIN });
   const { scrollYProgress } = useScroll({ target: stageRef, offset: SCROLL_OFFSET });
@@ -84,8 +89,20 @@ export default function TechStack() {
 
   let mode: StageMode = 'pending';
   if (isDesktop !== null && prefersReducedMotion !== null) {
-    mode = isDesktop && !prefersReducedMotion && !webGlFailed ? 'scene' : 'grid';
+    if (prefersReducedMotion || webGlFailed) mode = 'grid';
+    else mode = isDesktop ? 'scene' : 'sphere';
   }
+
+  const handleFilter = useCallback((next: SphereFilter) => {
+    haptic(HAPTIC_TAP_MS);
+    setFilter(next);
+    setSelectedName((current) => {
+      if (!current || next === 'all') return current;
+      const entry = TECH_SPHERE_ENTRIES.find((candidate) => candidate.name === current);
+      return entry?.categories.includes(next) ? current : null;
+    });
+  }, []);
+  const handleSelect = useCallback((name: string | null) => setSelectedName(name), []);
 
   const categoryLabels: Record<TechCategory, string> = {
     frontend: t('techstack.frontend'),
@@ -186,10 +203,191 @@ export default function TechStack() {
             </motion.div>
           )}
 
+          {mode === 'sphere' && (
+            <SphereStage
+              categoryLabels={categoryLabels}
+              filter={filter}
+              onFilter={handleFilter}
+              selectedName={selectedName}
+              onSelect={handleSelect}
+              sceneRequested={sceneRequested}
+              nearViewport={nearViewport}
+              lowEnd={lowEnd}
+              onUnavailable={handleUnavailable}
+            />
+          )}
+
           {mode === 'grid' && <TechGrid categoryLabels={categoryLabels} />}
         </div>
       </div>
     </section>
+  );
+}
+
+/* ───────────────────────── phone: interactive 3D icon sphere ───────────────────────── */
+
+interface SphereStageProps {
+  categoryLabels: Record<TechCategory, string>;
+  filter: SphereFilter;
+  onFilter: (filter: SphereFilter) => void;
+  selectedName: string | null;
+  onSelect: (name: string | null) => void;
+  sceneRequested: boolean;
+  nearViewport: boolean;
+  lowEnd: boolean;
+  onUnavailable: () => void;
+}
+
+function SphereStage({
+  categoryLabels,
+  filter,
+  onFilter,
+  selectedName,
+  onSelect,
+  sceneRequested,
+  nearViewport,
+  lowEnd,
+  onUnavailable,
+}: SphereStageProps) {
+  const { t } = useLanguage();
+  const [ready, setReady] = useState(false);
+  const handleReady = useCallback(() => setReady(true), []);
+  const selected = TECH_SPHERE_ENTRIES.find((entry) => entry.name === selectedName) ?? null;
+
+  const filterLabel = (value: SphereFilter): string =>
+    value === 'all' ? t('techstack.filter_all') : categoryLabels[value];
+  const filterCount = (value: SphereFilter): number =>
+    value === 'all'
+      ? TECH_SPHERE_ENTRIES.length
+      : TECH_SPHERE_ENTRIES.filter((entry) => entry.categories.includes(value)).length;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: STAGE_RISE_PX }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-60px' }}
+      transition={{ duration: REVEAL_DURATION_S, ease: EASE_OUT_EXPO }}
+    >
+      <div role="group" aria-label={t('techstack.filter_label')} className="mb-4 flex flex-wrap justify-center gap-2">
+        {FILTER_ORDER.map((value) => {
+          const isOn = filter === value;
+          return (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={isOn}
+              onClick={() => onFilter(value)}
+              className={`press inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[13px] font-medium transition-[background-color,border-color,color,box-shadow] duration-300 ${
+                isOn
+                  ? 'border-accent bg-accent text-bg shadow-[0_0_24px_-4px_rgba(198,255,61,0.7)]'
+                  : 'border-white/12 bg-white/[0.04] text-ink/80'
+              }`}
+            >
+              {filterLabel(value)}
+              <span className={`text-[11px] tabular-nums ${isOn ? 'text-bg/70' : 'text-ink/45'}`}>{filterCount(value)}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="conic-border rounded-[2rem]" style={{ '--conic-fill': '#080b11' } as CSSProperties}>
+        <div className="sphere-stage relative h-[clamp(21rem,112vw,30rem)] overflow-hidden rounded-[2rem]">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(55% 50% at 50% 46%, rgba(198,255,61,0.13), transparent 72%),' +
+                'radial-gradient(60% 40% at 50% 110%, rgba(45,224,196,0.14), transparent 70%)',
+            }}
+          />
+          {sceneRequested && (
+            <motion.div
+              className="absolute inset-0"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: ready ? 1 : 0 }}
+              transition={{ duration: CANVAS_FADE_S, ease: 'easeOut' }}
+            >
+              <TechSphere
+                active={nearViewport}
+                filter={filter}
+                selectedName={selectedName}
+                onSelect={onSelect}
+                onUnavailable={onUnavailable}
+                onReady={handleReady}
+                lowEnd={lowEnd}
+              />
+            </motion.div>
+          )}
+
+          <div className="pointer-events-none absolute inset-x-3 bottom-3 min-h-[3.75rem]">
+            <AnimatePresence mode="wait" initial={false}>
+              {selected ? (
+                <motion.div
+                  key={selected.name}
+                  initial={{ opacity: 0, y: 14, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 8, scale: 0.98 }}
+                  transition={{ duration: 0.32, ease: EASE_OUT_EXPO }}
+                  style={{ '--brand': selected.brandColor } as CSSProperties}
+                  className="glass-strong pointer-events-auto flex items-center gap-3 rounded-2xl border-[var(--brand)] p-2.5 pr-1.5 shadow-[0_0_30px_-8px_var(--brand)]"
+                >
+                  <span
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                      selected.plate === 'light' ? 'bg-white' : 'bg-white/[0.07]'
+                    }`}
+                  >
+                    <Image src={selected.icon} alt="" width={ICON_SIZE_PX} height={ICON_SIZE_PX} unoptimized className="h-6 w-6 object-contain" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[16px] font-semibold leading-tight text-ink">{selected.name}</span>
+                    <span className="block truncate text-[11px] uppercase tracking-[0.18em] text-ink/55">
+                      {selected.categories.map((category) => categoryLabels[category]).join(' · ')}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      haptic(HAPTIC_SELECT_MS);
+                      onSelect(null);
+                    }}
+                    aria-label={t('techstack.clear')}
+                    className="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink/60"
+                  >
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.p
+                  key="hint"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="flex min-h-[3.75rem] items-end justify-center gap-2 pb-1 text-[11px] uppercase tracking-[0.2em] text-ink/50"
+                >
+                  <span className="mb-1.5 h-1 w-5 rounded-full bg-accent/70" />
+                  {t('techstack.sphere_hint')}
+                </motion.p>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </div>
+
+      {/* the canvas is decorative; screen readers get the real list + the current selection */}
+      <p className="sr-only" aria-live="polite">
+        {selected ? selected.name : ''}
+      </p>
+      <ul className="sr-only">
+        {TECH_CATEGORIES.flatMap((category) =>
+          TECH_STACK[category].map((name) => (
+            <li key={`${category}:${name}`}>{`${categoryLabels[category]}: ${name}`}</li>
+          )),
+        )}
+      </ul>
+    </motion.div>
   );
 }
 

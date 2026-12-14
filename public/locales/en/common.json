@@ -24,7 +24,9 @@
     "tagline": "Building the web, beautifully. I craft fast, elegant products with Next.js, NestJS and Python from Seoul.",
     "cta_primary": "Let's talk",
     "cta_secondary": "View work",
-    "scroll": "Scroll"
+    "scroll": "Scroll",
+    "tilt": "Tilt to explore",
+    "tilt_on": "Tilt active"
   },
   "about": {
     "title": "About Me",
@@ -49,7 +51,11 @@
     "eyebrow": "Skills",
     "headline_pre": "The stack behind",
     "headline_accent": "every build.",
-    "hint": "Hover a block to explore"
+    "hint": "Hover a block to explore",
+    "filter_all": "All",
+    "filter_label": "Filter technologies by category",
+    "sphere_hint": "Swipe to spin · tap an icon",
+    "clear": "Clear selection"
   },
   "projects": {
     "title": "Selected Works",

@@ -172,3 +172,30 @@ export function makeEntry(category: TechCategory, name: string): TechEntry {
 export const TECH_ENTRIES: readonly TechEntry[] = TECH_CATEGORIES.flatMap((category) =>
   TECH_STACK[category].map((name) => makeEntry(category, name)),
 );
+
+export interface TechSphereEntry {
+  /** Unique technology name (a tech used in two categories appears once). */
+  name: string;
+  categories: readonly TechCategory[];
+  /** `/icons/tech/<slug>.svg` */
+  icon: string;
+  brandColor: string;
+  plate: TechPlate;
+}
+
+/** Deduplicated list for the phone icon sphere; keeps every category a tech belongs to. */
+export const TECH_SPHERE_ENTRIES: readonly TechSphereEntry[] = (() => {
+  const byName = new Map<string, { entry: TechEntry; categories: TechCategory[] }>();
+  TECH_ENTRIES.forEach((entry) => {
+    const existing = byName.get(entry.name);
+    if (existing) existing.categories.push(entry.category);
+    else byName.set(entry.name, { entry, categories: [entry.category] });
+  });
+  return Array.from(byName.values()).map(({ entry, categories }) => ({
+    name: entry.name,
+    categories,
+    icon: entry.icon,
+    brandColor: entry.brandColor,
+    plate: entry.plate,
+  }));
+})();

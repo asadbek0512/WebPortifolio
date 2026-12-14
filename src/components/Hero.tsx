@@ -2,11 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { motion, useInView, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { scrollToTarget } from '@/components/SmoothScroll';
 import { SocialRow } from '@/components/SocialLinks';
 import { useIdleAfterLoad } from '@/hooks/useIdleAfterLoad';
+import { useIsPhone } from '@/hooks/useIsPhone';
+import { useTiltPermission } from '@/hooks/useDeviceTilt';
+import SplitText from '@/components/SplitText';
+import HeroCssShapes from '@/components/HeroCssShapes';
+import { detectQualityTier } from '@/lib/devicePerformance';
+import { requestTilt } from '@/lib/deviceTilt';
+import { haptic, HAPTIC_SELECT_MS } from '@/lib/haptics';
 
 const RibbonScene = dynamic(() => import('@/components/RibbonScene'), { ssr: false });
 
@@ -18,6 +25,14 @@ const SCROLL_FADE_END = 0.7;
 const SCROLL_LIFT_PX = -90;
 const SCROLL_BLUR_PX = 10;
 const CANVAS_FADE_S = 1.6;
+/** Phones keep ONE heavy canvas alive: the hero scene is torn down once it is this far (0.6 screens) from the viewport. */
+const HERO_KEEP_ALIVE_MARGIN = '60% 0px 60% 0px';
+const LETTER_STEP_S = 0.034;
+const ACCENT_LINE_LEAD_S = 0.38;
+const TILT_CONFIRM_MS = 2200;
+const PRESS_SPRING = { type: 'spring', stiffness: 520, damping: 22, mass: 0.7 } as const;
+const PRESS_SCALE = 0.93;
+const HOVER_LIFT_PX = -2;
 
 /** CSS-driven intro (see `hero-rise` / `hero-line` keyframes): visible without waiting for hydration. */
 function introDelay(index: number): { animationDelay: string } {
@@ -52,7 +67,15 @@ export default function Hero() {
     setCanAnimate(prefersReducedMotion === false);
   }, [prefersReducedMotion]);
   const idleAfterLoad = useIdleAfterLoad();
-  const showScene = canAnimate && idleAfterLoad && !webGlFailed;
+  const isPhone = useIsPhone();
+  const heroNear = useInView(sectionRef, { margin: HERO_KEEP_ALIVE_MARGIN });
+  const [lowEnd, setLowEnd] = useState(false);
+  useEffect(() => {
+    setLowEnd(detectQualityTier() === 'low');
+  }, []);
+  // phones: unmount the (GPU-heavy) hero canvas while far away so the tech sphere is the only live canvas
+  const showScene = canAnimate && idleAfterLoad && !webGlFailed && (isPhone ? heroNear : true);
+  const tiltEligible = Boolean(isPhone) && canAnimate && !webGlFailed && !lowEnd;
 
   return (
     <section
@@ -87,6 +110,8 @@ export default function Hero() {
         />
       </div>
 
+      {isPhone && (webGlFailed || prefersReducedMotion === true) && <HeroCssShapes />}
+
       {showScene && (
         <motion.div
           aria-hidden="true"
@@ -98,6 +123,8 @@ export default function Hero() {
           <RibbonScene onUnavailable={handleUnavailable} onReady={handleReady} />
         </motion.div>
       )}
+
+      {tiltEligible && <TiltChip />}
 
       {/* legibility veil + seamless fade into next section (phones: weighted to the bottom-aligned copy) */}
       <div
@@ -142,15 +169,30 @@ export default function Hero() {
             {t('hero.location')}
           </p>
 
-          <h1 className="break-keep font-sans text-[clamp(1.9rem,9vw,6.5rem)] [@media(max-height:520px)]:text-[clamp(1.6rem,11vh,3.4rem)] font-semibold leading-[0.98] tracking-[-0.035em] text-ink">
-            <span className="block overflow-hidden pb-[0.12em]">
-              <span className="animate-hero-line block" style={introDelay(2)}>
-                {t('hero.headline_pre')}
+          <h1
+            aria-label={`${t('hero.headline_pre')} ${t('hero.headline_accent')}`}
+            className="break-keep font-sans text-[clamp(1.9rem,9vw,6.5rem)] [@media(max-height:520px)]:text-[clamp(1.6rem,11vh,3.4rem)] font-semibold leading-[0.98] tracking-[-0.035em] text-ink"
+          >
+            <span className="block pb-[0.12em] md:overflow-hidden">
+              <span className="block md:animate-hero-line" style={introDelay(2)}>
+                <SplitText
+                  text={t('hero.headline_pre')}
+                  delayS={INTRO_DELAY_S + 2 * STAGGER_S}
+                  stepS={LETTER_STEP_S}
+                />
               </span>
             </span>
-            <span className="-mb-[0.1em] block overflow-hidden pb-[0.24em]">
-              <span className="animate-hero-line serif-accent block text-gradient-accent" style={introDelay(3)}>
-                {t('hero.headline_accent')}
+            <span className="-mb-[0.1em] block pb-[0.24em] md:overflow-hidden">
+              <span
+                className="serif-accent hero-split-accent text-gradient-accent block md:animate-hero-line"
+                style={introDelay(3)}
+              >
+                <SplitText
+                  text={t('hero.headline_accent')}
+                  delayS={INTRO_DELAY_S + 2 * STAGGER_S + ACCENT_LINE_LEAD_S}
+                  stepS={LETTER_STEP_S}
+                  gradient
+                />
               </span>
             </span>
           </h1>
@@ -166,29 +208,37 @@ export default function Hero() {
             style={introDelay(5)}
             className="animate-hero-rise mt-8 flex w-full items-stretch justify-center gap-3 sm:w-auto sm:items-center md:mt-10"
           >
-            <a
+            <motion.a
               href="#contact"
+              whileTap={{ scale: PRESS_SCALE }}
+              whileHover={{ y: HOVER_LIFT_PX }}
+              transition={PRESS_SPRING}
               onClick={(event) => {
                 event.preventDefault();
+                haptic(HAPTIC_SELECT_MS);
                 scrollToTarget('#contact');
               }}
-              className="group inline-flex min-h-[3.25rem] flex-[1.25] items-center justify-center gap-2 rounded-full bg-accent px-5 py-3.5 text-[15px] font-semibold text-bg shadow-accent-glow transition-transform duration-300 hover:-translate-y-0.5 active:scale-[0.97] sm:flex-none sm:px-7 sm:text-[14px]"
+              className="group inline-flex min-h-[3.25rem] flex-[1.25] items-center justify-center gap-2 rounded-full bg-accent px-5 py-3.5 text-[15px] font-semibold text-bg shadow-accent-glow sm:flex-none sm:px-7 sm:text-[14px]"
             >
               {t('hero.cta_primary')}
               <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M5 12h14M13 6l6 6-6 6" />
               </svg>
-            </a>
-            <a
+            </motion.a>
+            <motion.a
               href="#projects"
+              whileTap={{ scale: PRESS_SCALE }}
+              whileHover={{ y: HOVER_LIFT_PX }}
+              transition={PRESS_SPRING}
               onClick={(event) => {
                 event.preventDefault();
+                haptic(HAPTIC_SELECT_MS);
                 scrollToTarget('#projects');
               }}
-              className="glass-strong inline-flex min-h-[3.25rem] flex-1 items-center justify-center rounded-full px-5 py-3.5 text-[15px] font-medium text-ink transition-[color,transform] duration-300 hover:border-accent/50 hover:text-accent active:scale-[0.97] sm:flex-none sm:px-7 sm:text-[14px]"
+              className="glass-strong inline-flex min-h-[3.25rem] flex-1 items-center justify-center rounded-full px-5 py-3.5 text-[15px] font-medium text-ink transition-colors duration-300 hover:border-accent/50 hover:text-accent sm:flex-none sm:px-7 sm:text-[14px]"
             >
               {t('hero.cta_secondary')}
-            </a>
+            </motion.a>
           </div>
 
           <SocialRow
@@ -218,5 +268,51 @@ export default function Hero() {
         </div>
       </motion.div>
     </section>
+  );
+}
+
+/* ───────────────────────── "Tilt to explore" (iOS needs a tap for motion permission) ───────────────────────── */
+
+function TiltChip() {
+  const { t } = useLanguage();
+  const permission = useTiltPermission(true);
+  const [confirmed, setConfirmed] = useState(false);
+
+  useEffect(() => {
+    if (!confirmed) return undefined;
+    const handle = window.setTimeout(() => setConfirmed(false), TILT_CONFIRM_MS);
+    return () => window.clearTimeout(handle);
+  }, [confirmed]);
+
+  const handleTap = useCallback(async () => {
+    haptic(HAPTIC_SELECT_MS);
+    const result = await requestTilt();
+    if (result === 'granted') setConfirmed(true);
+  }, []);
+
+  if (permission !== 'prompt' && !confirmed) return null;
+
+  return (
+    <motion.button
+      type="button"
+      onClick={handleTap}
+      initial={{ opacity: 0, y: -10, scale: 0.9 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ delay: INTRO_DELAY_S + 1.2, ...PRESS_SPRING }}
+      whileTap={{ scale: PRESS_SCALE }}
+      className="glass-strong absolute left-1/2 top-[calc(env(safe-area-inset-top)+5rem)] z-20 inline-flex min-h-11 -translate-x-1/2 items-center gap-2.5 whitespace-nowrap rounded-full px-4 text-[12px] font-medium tracking-wide text-ink/85 md:hidden"
+    >
+      <svg
+        className="h-4 w-4 text-accent motion-safe:animate-tilt-wobble"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <rect x="7" y="3" width="10" height="18" rx="2.5" strokeWidth={1.8} />
+        <path strokeLinecap="round" strokeWidth={1.8} d="M11 18h2" />
+      </svg>
+      {confirmed ? t('hero.tilt_on') : t('hero.tilt')}
+    </motion.button>
   );
 }

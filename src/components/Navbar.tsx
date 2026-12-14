@@ -8,6 +8,7 @@ import Logo from '@/components/Logo';
 import { SocialButton } from '@/components/SocialLinks';
 import { CONTACT_LINKS } from '@/data/contact';
 import { scrollToTarget, setScrollLocked } from '@/components/SmoothScroll';
+import { haptic, HAPTIC_SELECT_MS, HAPTIC_TAP_MS } from '@/lib/haptics';
 
 const HIDE_SCROLL_THRESHOLD_PX = 100;
 const SCROLLED_THRESHOLD_PX = 50;
@@ -19,7 +20,10 @@ const SHEET_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const SHEET_FADE_S = 0.28;
 const SHEET_ITEM_S = 0.5;
 const SHEET_STAGGER_S = 0.055;
-const SHEET_ITEM_RISE_PX = 18;
+const SHEET_ITEM_RISE_PX = 26;
+const SHEET_ITEM_TILT_DEG = -52;
+const SHEET_PERSPECTIVE_PX = 700;
+const SHEET_BLUR_PX = 8;
 const SHEET_FOCUS_DELAY_MS = 60;
 const PAD_WIDTH = 2;
 const FOCUS_RING_SHEET =
@@ -204,7 +208,10 @@ export default function Navbar() {
               ref={toggleRef}
               type="button"
               className="press flex h-11 w-11 items-center justify-center rounded-full text-ink transition-colors hover:text-accent md:hidden"
-              onClick={() => setIsMobileMenuOpen((open) => !open)}
+              onClick={() => {
+                haptic(HAPTIC_SELECT_MS);
+                setIsMobileMenuOpen((open) => !open);
+              }}
               aria-label={isMobileMenuOpen ? t('nav.menu_close') : t('nav.menu_open')}
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-menu"
@@ -229,7 +236,7 @@ export default function Navbar() {
             ref={sheetRef}
             role="dialog"
             aria-label={t('nav.primary_label')}
-            className="fixed inset-0 z-[999] flex flex-col overflow-y-auto overscroll-contain bg-[rgba(5,7,10,0.9)] px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[calc(max(1rem,env(safe-area-inset-top))+5.25rem)] backdrop-blur-2xl backdrop-saturate-150 md:hidden"
+            className="fixed inset-0 z-[999] flex flex-col overflow-y-auto overscroll-contain bg-[rgba(5,7,10,0.78)] px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[calc(max(1rem,env(safe-area-inset-top))+5.25rem)] backdrop-blur-2xl backdrop-saturate-150 md:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -237,15 +244,19 @@ export default function Navbar() {
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 -z-10"
+              className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
               style={{
                 background:
                   'radial-gradient(70% 40% at 90% 0%, rgba(198,255,61,0.14), transparent 70%),' +
                   'radial-gradient(60% 40% at 0% 100%, rgba(45,224,196,0.12), transparent 70%)',
               }}
-            />
+            >
+              <span className="aurora-blob aurora-blob-a -right-20 top-[18%] h-72 w-72 bg-accent/20" />
+              <span className="aurora-blob aurora-blob-b -left-24 bottom-[8%] h-80 w-80 bg-[#2DE0C4]/18" />
+            </div>
             <motion.ul
               className="flex flex-col"
+              style={{ perspective: SHEET_PERSPECTIVE_PX }}
               initial="hidden"
               animate="visible"
               variants={{ hidden: {}, visible: { transition: { staggerChildren: SHEET_STAGGER_S } } }}
@@ -253,14 +264,29 @@ export default function Navbar() {
               {navLinks.map((link, index) => (
                 <motion.li
                   key={link.key}
+                  style={{ transformOrigin: '50% 0%' }}
                   variants={{
-                    hidden: { opacity: 0, y: SHEET_ITEM_RISE_PX },
-                    visible: { opacity: 1, y: 0, transition: { duration: SHEET_ITEM_S, ease: SHEET_EASE } },
+                    hidden: {
+                      opacity: 0,
+                      y: SHEET_ITEM_RISE_PX,
+                      rotateX: SHEET_ITEM_TILT_DEG,
+                      filter: `blur(${SHEET_BLUR_PX}px)`,
+                    },
+                    visible: {
+                      opacity: 1,
+                      y: 0,
+                      rotateX: 0,
+                      filter: 'blur(0px)',
+                      transition: { duration: SHEET_ITEM_S, ease: SHEET_EASE },
+                    },
                   }}
                 >
                   <a
                     href={link.href}
-                    onClick={(e) => handleNavClick(e, link.href)}
+                    onClick={(e) => {
+                      haptic(HAPTIC_TAP_MS);
+                      handleNavClick(e, link.href);
+                    }}
                     aria-current={activeKey === link.key ? 'location' : undefined}
                     className={`press group flex min-h-[3.5rem] items-center gap-4 border-b border-white/[0.08] py-2.5 text-[clamp(1.6rem,8vw,2.1rem)] font-semibold leading-none tracking-[-0.03em] transition-colors [@media(max-height:700px)]:min-h-[3rem] ${FOCUS_RING_SHEET} ${
                       activeKey === link.key ? 'text-accent' : 'text-ink'

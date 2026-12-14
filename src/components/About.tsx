@@ -1,32 +1,25 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import Image from 'next/image';
-import {
-  motion,
-  useMotionValue,
-  useScroll,
-  useSpring,
-  useTransform,
-} from 'framer-motion';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import type { Variants } from 'framer-motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 import AnimatedCounter from '@/components/AnimatedCounter';
+import TiltCard from '@/components/TiltCard';
+import { useDepthVariants } from '@/hooks/useDepthVariants';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const STAGGER_S = 0.12;
-const ITEM_DURATION_S = 0.9;
 const LINE_DURATION_S = 1.1;
 const VIEWPORT_MARGIN = '-80px';
 
 const TILT_MAX_DEG = 9;
 const STAT_TILT_MAX_DEG = 12;
-const TILT_PERSPECTIVE_PX = 900;
-const TILT_SPRING = { stiffness: 180, damping: 18, mass: 0.6 };
+const BADGE_DEPTH_PX = 54;
+const GLOW_DEPTH_PX = -50;
 const PARALLAX_PX = 46;
-const HALF = 0.5;
 
 const PROFILE_SRC = '/profile.jpg';
 const PROFILE_SIZES = '(max-width: 768px) 80vw, 460px';
@@ -50,16 +43,6 @@ const containerVariants: Variants = {
   visible: { transition: { staggerChildren: STAGGER_S } },
 };
 
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 28, filter: 'blur(8px)' },
-  visible: {
-    opacity: 1,
-    y: 0,
-    filter: 'blur(0px)',
-    transition: { duration: ITEM_DURATION_S, ease: EASE_OUT_EXPO },
-  },
-};
-
 const lineVariants: Variants = {
   hidden: { y: '110%' },
   visible: { y: '0%', transition: { duration: LINE_DURATION_S, ease: EASE_OUT_EXPO } },
@@ -67,6 +50,7 @@ const lineVariants: Variants = {
 
 export default function About() {
   const { t } = useLanguage();
+  const itemVariants = useDepthVariants();
   const sectionRef = useRef<HTMLElement>(null);
   // hydration-safe (framer's hook can differ between server and first client render)
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -98,9 +82,10 @@ export default function About() {
           style={{ y: prefersReducedMotion ? 0 : photoY }}
           className="mx-auto w-full max-w-[19rem] md:max-w-none"
         >
-          <TiltCard maxTiltDeg={TILT_MAX_DEG} className="relative">
+          <TiltCard maxTiltDeg={TILT_MAX_DEG} className="relative" gyro gloss>
             <div
               aria-hidden="true"
+              style={{ transform: `translateZ(${GLOW_DEPTH_PX}px)` }}
               className="absolute -inset-6 -z-10 rounded-[3rem] bg-accent/[0.12] blur-3xl"
             />
             <motion.div
@@ -117,7 +102,7 @@ export default function About() {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-2 rounded-[1.5rem] bg-gradient-to-t from-bg/80 via-transparent to-transparent"
               />
-              <div className="glass absolute bottom-5 left-5 flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-medium text-ink/85">
+              <div className="glass absolute bottom-5 left-5 hidden items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-medium text-ink/85 md:flex">
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inset-0 animate-pulse-dot rounded-full bg-accent" />
                   <span className="relative h-2 w-2 rounded-full bg-accent" />
@@ -125,6 +110,17 @@ export default function About() {
                 {t('about.location')}
               </div>
             </motion.div>
+            {/* phones: the location chip floats off the card on its own depth plane */}
+            <div
+              style={{ transform: `translateZ(${BADGE_DEPTH_PX}px)` }}
+              className="glass-strong absolute -bottom-4 left-5 flex items-center gap-2 rounded-full px-4 py-2 text-[12px] font-medium text-ink/90 shadow-[0_12px_30px_-8px_rgba(0,0,0,0.7)] md:hidden"
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inset-0 animate-pulse-dot rounded-full bg-accent" />
+                <span className="relative h-2 w-2 rounded-full bg-accent" />
+              </span>
+              {t('about.location')}
+            </div>
           </TiltCard>
         </motion.div>
 
@@ -166,7 +162,7 @@ export default function About() {
           <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4">
             {STATS.map((stat) => (
               <motion.div key={stat.labelKey} variants={itemVariants}>
-                <TiltCard maxTiltDeg={STAT_TILT_MAX_DEG} className="h-full">
+                <TiltCard maxTiltDeg={STAT_TILT_MAX_DEG} className="h-full" gyro>
                   <div className="glass group relative h-full overflow-hidden rounded-2xl p-5 transition-[border-color,box-shadow] duration-500 hover:border-accent/50 hover:shadow-accent-glow sm:p-6">
                     <div
                       aria-hidden="true"
@@ -186,51 +182,6 @@ export default function About() {
         </motion.div>
       </div>
     </section>
-  );
-}
-
-/* ───────────────────────── tilt-on-hover wrapper ───────────────────────── */
-
-interface TiltCardProps {
-  maxTiltDeg: number;
-  className?: string;
-  children: ReactNode;
-}
-
-function TiltCard({ maxTiltDeg, className, children }: TiltCardProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const prefersReducedMotion = usePrefersReducedMotion();
-  const pointerX = useMotionValue(0);
-  const pointerY = useMotionValue(0);
-  const rotateY = useSpring(useTransform(pointerX, [-HALF, HALF], [-maxTiltDeg, maxTiltDeg]), TILT_SPRING);
-  const rotateX = useSpring(useTransform(pointerY, [-HALF, HALF], [maxTiltDeg, -maxTiltDeg]), TILT_SPRING);
-
-  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>): void => {
-    if (prefersReducedMotion || event.pointerType === 'touch') return;
-    const node = ref.current;
-    if (!node) return;
-    const rect = node.getBoundingClientRect();
-    pointerX.set((event.clientX - rect.left) / rect.width - HALF);
-    pointerY.set((event.clientY - rect.top) / rect.height - HALF);
-  };
-
-  const reset = (): void => {
-    pointerX.set(0);
-    pointerY.set(0);
-  };
-
-  return (
-    <div style={{ perspective: TILT_PERSPECTIVE_PX }} className={className}>
-      <motion.div
-        ref={ref}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={reset}
-        style={prefersReducedMotion ? undefined : { rotateX, rotateY, transformStyle: 'preserve-3d' }}
-        className="h-full will-change-transform"
-      >
-        {children}
-      </motion.div>
-    </div>
   );
 }
 

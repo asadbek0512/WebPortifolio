@@ -24,7 +24,9 @@
     "tagline": "Veb olamni go'zal qilib quraman. Seuldan turib Next.js, NestJS va Python bilan tez va nafis mahsulotlar yarataman.",
     "cta_primary": "Gaplashaylik",
     "cta_secondary": "Ishlarni ko'rish",
-    "scroll": "Pastga"
+    "scroll": "Pastga",
+    "tilt": "Egib ko'ring",
+    "tilt_on": "Giroskop yoqildi"
   },
   "about": {
     "title": "Men haqimda",
@@ -49,7 +51,11 @@
     "eyebrow": "Ko'nikmalar",
     "headline_pre": "Har bir loyiha ortidagi",
     "headline_accent": "texnologiyalar.",
-    "hint": "Blok ustiga olib boring"
+    "hint": "Blok ustiga olib boring",
+    "filter_all": "Hammasi",
+    "filter_label": "Texnologiyalarni kategoriya bo'yicha saralash",
+    "sphere_hint": "Aylantiring · ikonani bosing",
+    "clear": "Tanlovni bekor qilish"
   },
   "projects": {
     "title": "Tanlangan ishlar",

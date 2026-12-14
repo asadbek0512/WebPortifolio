@@ -5,6 +5,8 @@ import type { CSSProperties } from 'react';
 import SocialIcon from '@/components/SocialIcons';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { SOCIAL_LINKS } from '@/data/contact';
+import { scrollToTarget } from '@/components/SmoothScroll';
+import { haptic, HAPTIC_SELECT_MS } from '@/lib/haptics';
 import type { ContactLink } from '@/data/contact';
 
 const HERO_ID = 'home';
@@ -40,6 +42,7 @@ export function SocialButton({ link, className = 'h-12 w-12', iconClassName = 'h
       href={link.href}
       {...externalProps(link)}
       aria-label={t(link.ariaKey)}
+      onClick={() => haptic()}
       style={brandStyle(link)}
       className={`glass press flex shrink-0 items-center justify-center rounded-full text-[var(--brand)] transition-[transform,box-shadow,border-color,background-color] duration-300 hover:-translate-y-1 hover:border-[var(--brand)] hover:bg-white/[0.08] hover:shadow-[0_0_26px_-2px_var(--brand)] active:translate-y-0 active:scale-90 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${className}`}
     >
@@ -191,6 +194,21 @@ export function SocialDock() {
             : 'pointer-events-none invisible translate-y-6 opacity-0 xl:translate-y-0 xl:-translate-x-6'
         }`}
       >
+        {/* phones: a sticky "Let's talk" action lives in the same pill */}
+        <a
+          href={`#${CONTACT_ID}`}
+          onClick={(event) => {
+            event.preventDefault();
+            haptic(HAPTIC_SELECT_MS);
+            scrollToTarget(`#${CONTACT_ID}`);
+          }}
+          className="press mr-0.5 inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-[13px] font-semibold text-bg shadow-accent-glow max-[379px]:w-11 max-[379px]:px-0 md:hidden xl:hidden"
+        >
+          <span className="max-[379px]:sr-only">{t('hero.cta_primary')}</span>
+          <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </a>
         {SOCIAL_LINKS.map((link) => (
           <SocialButton key={link.id} link={link} className="h-11 w-11" iconClassName="h-5 w-5" />
         ))}

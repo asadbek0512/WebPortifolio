@@ -5,6 +5,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { EXPERIENCE } from '@/data/career';
 import SectionHeading from '@/components/SectionHeading';
 import Timeline, { TimelineNode, TimelineReveal } from '@/components/Timeline';
+import TiltCard from '@/components/TiltCard';
 
 const INDEX_PAD = 2;
 
@@ -45,6 +46,7 @@ export default function Experience() {
               <div className="relative pb-6 pl-12 md:pl-16">
                 <TimelineNode topClass="top-9 md:top-11" />
                 <TimelineReveal>
+                  <TiltCard maxTiltDeg={5} pointerTilt={false} gyro gloss>
                   <div className="glass-strong relative overflow-hidden rounded-[1.75rem] p-6 md:p-10">
                     <div
                       aria-hidden="true"
@@ -65,6 +67,7 @@ export default function Experience() {
                       <span>{t(entry.locationKey)}</span>
                     </p>
                   </div>
+                  </TiltCard>
                 </TimelineReveal>
               </div>
 

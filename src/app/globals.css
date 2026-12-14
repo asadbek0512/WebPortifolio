@@ -240,3 +240,337 @@ html {
     animation: none !important;
   }
 }
+
+/* ═════════════════ mobile 3D layer ═════════════════ */
+
+/* hero headline: letters flip in around X (phones only; desktop keeps the line reveal) */
+@keyframes char-flip {
+  0% {
+    opacity: 0;
+    transform: perspective(520px) rotateX(-100deg) translate3d(0, 38%, -40px);
+    filter: blur(6px);
+  }
+  60% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(520px) rotateX(0) translate3d(0, 0, 0);
+    filter: blur(0);
+  }
+}
+
+@media (max-width: 767px) {
+  .hero-char {
+    display: inline-block;
+    transform-origin: 50% 100%;
+    animation: char-flip 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+    backface-visibility: hidden;
+  }
+
+  /* per-letter lime → teal colour replaces the parent's background-clip gradient (Safari-safe with transforms) */
+  .hero-split-accent {
+    background: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+  }
+
+  .hero-split-accent .hero-char {
+    color: var(--c, var(--accent));
+  }
+}
+
+/* animated gradient border: a conic lime/teal sweep rotating behind a 1.5px inset fill */
+@keyframes conic-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.conic-border {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  --bw: 1.5px;
+}
+
+.conic-border::before {
+  content: '';
+  position: absolute;
+  inset: -60%;
+  z-index: -2;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 52%,
+    rgba(198, 255, 61, 0.15) 60%,
+    var(--accent) 78%,
+    var(--accent-teal) 92%,
+    transparent 100%
+  );
+  animation: conic-spin 5.5s linear infinite;
+}
+
+.conic-border::after {
+  content: '';
+  position: absolute;
+  inset: var(--bw);
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--conic-fill, #0a0e14);
+}
+
+/* aurora blobs (CTA card, menu sheet): static blur, animated transform only */
+@keyframes aurora-a {
+  0% { transform: translate3d(-12%, -8%, 0) scale(1); }
+  100% { transform: translate3d(14%, 10%, 0) scale(1.22); }
+}
+
+@keyframes aurora-b {
+  0% { transform: translate3d(10%, 8%, 0) scale(1.15); }
+  100% { transform: translate3d(-14%, -10%, 0) scale(0.95); }
+}
+
+.aurora-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(46px);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.aurora-blob-a { animation: aurora-a 9s ease-in-out infinite alternate; }
+.aurora-blob-b { animation: aurora-b 11s ease-in-out infinite alternate; }
+
+/* glowing timeline node: expanding ring */
+@keyframes node-ping {
+  0% { transform: scale(1); opacity: 0.7; }
+  80%, 100% { transform: scale(2.6); opacity: 0; }
+}
+
+.node-ping {
+  animation: node-ping 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* tech sphere stage: horizontal swipes spin the sphere, vertical swipes still scroll the page */
+.sphere-stage {
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* 3D cover-flow rail (phones): one fixed vanishing point at the rail centre */
+.coverflow-rail {
+  perspective: 1100px;
+  perspective-origin: 50% 40%;
+  /* pad so the first and last card can sit in the exact centre (72vw card, 22rem cap) */
+  --rail-pad: max(1.25rem, calc((100vw - min(72vw, 22rem)) / 2));
+  padding-inline: var(--rail-pad);
+  scroll-padding-inline: var(--rail-pad);
+}
+
+.coverflow-card {
+  transform-style: flat;
+  transform-origin: 50% 60%;
+  transform: translate3d(0, 0, calc(var(--a, 0) * -150px)) rotateY(calc(var(--p, 0) * -52deg))
+    scale(calc(1 - var(--a, 0) * 0.07));
+  opacity: calc(1 - var(--a, 0) * 0.3);
+  will-change: transform;
+}
+
+@media (min-width: 768px) {
+  .coverflow-rail {
+    perspective: none;
+    padding-inline: 0;
+  }
+
+  .coverflow-card {
+    transform: none;
+    opacity: 1;
+    will-change: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-char,
+  .conic-border::before,
+  .aurora-blob,
+  .node-ping {
+    animation: none !important;
+  }
+
+  .hero-char {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* cover-flow cards (phones): opaque fill instead of backdrop blur (cheaper + no Safari 3D/backdrop glitches),
+   active card gets the spinning conic border */
+@media (max-width: 767px) {
+  .coverflow-card {
+    background: #0a0e14;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    isolation: isolate;
+    position: relative;
+  }
+
+  .coverflow-card::before {
+    content: '';
+    position: absolute;
+    inset: -60%;
+    z-index: -2;
+    background: conic-gradient(
+      from 0deg,
+      transparent 0 52%,
+      rgba(198, 255, 61, 0.15) 60%,
+      var(--accent) 78%,
+      var(--accent-teal) 92%,
+      transparent 100%
+    );
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+
+  .coverflow-card::after {
+    content: '';
+    position: absolute;
+    inset: 1.5px;
+    z-index: -1;
+    border-radius: inherit;
+    background: #0a0e14;
+  }
+
+  .coverflow-card[data-active='true']::before {
+    opacity: 1;
+    animation: conic-spin 5.5s linear infinite;
+  }
+}
+
+/* conic border, phones only (same sweep as .conic-border) */
+@media (max-width: 767px) {
+  .conic-m {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    --bw: 1.5px;
+  }
+
+  .conic-m::before {
+    content: '';
+    position: absolute;
+    inset: -60%;
+    z-index: -2;
+    background: conic-gradient(
+      from 0deg,
+      transparent 0 52%,
+      rgba(198, 255, 61, 0.15) 60%,
+      var(--accent) 78%,
+      var(--accent-teal) 92%,
+      transparent 100%
+    );
+    animation: conic-spin 6s linear infinite;
+  }
+
+  .conic-m::after {
+    content: '';
+    position: absolute;
+    inset: var(--bw);
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--conic-fill, #0a0e14);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conic-m::before,
+  .coverflow-card::before {
+    animation: none !important;
+  }
+}
+
+/* CSS-3D hero shapes (fallback when WebGL is missing) */
+@keyframes cube-spin {
+  from { transform: rotateX(-24deg) rotateY(0deg); }
+  to { transform: rotateX(-24deg) rotateY(360deg); }
+}
+
+@keyframes ring-spin-a {
+  from { transform: rotateX(72deg) rotateZ(0deg); }
+  to { transform: rotateX(72deg) rotateZ(360deg); }
+}
+
+@keyframes ring-spin-b {
+  from { transform: rotateY(68deg) rotateZ(360deg); }
+  to { transform: rotateY(68deg) rotateZ(0deg); }
+}
+
+.css-shapes-stage {
+  position: relative;
+  width: 7.5rem;
+  height: 7.5rem;
+  perspective: 700px;
+  transform-style: preserve-3d;
+  scale: 0.78;
+}
+
+.css-cube {
+  --half: 3.25rem;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6.5rem;
+  height: 6.5rem;
+  margin: -3.25rem 0 0 -3.25rem;
+  transform-style: preserve-3d;
+  animation: cube-spin 22s linear infinite;
+}
+
+.css-cube > i {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid rgba(198, 255, 61, 0.7);
+  border-radius: 0.6rem;
+  background: linear-gradient(135deg, rgba(198, 255, 61, 0.16), rgba(45, 224, 196, 0.07));
+  box-shadow: inset 0 0 26px rgba(198, 255, 61, 0.22), 0 0 18px rgba(198, 255, 61, 0.18);
+}
+
+.css-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(45, 224, 196, 0.55);
+  box-shadow: 0 0 22px rgba(45, 224, 196, 0.3);
+}
+
+.css-ring-a {
+  width: 11rem;
+  height: 11rem;
+  margin: -5.5rem 0 0 -5.5rem;
+  animation: ring-spin-a 16s linear infinite;
+}
+
+.css-ring-b {
+  width: 9rem;
+  height: 9rem;
+  margin: -4.5rem 0 0 -4.5rem;
+  border-color: rgba(198, 255, 61, 0.45);
+  box-shadow: 0 0 22px rgba(198, 255, 61, 0.25);
+  animation: ring-spin-b 20s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .css-cube,
+  .css-ring-a,
+  .css-ring-b {
+    animation: none !important;
+  }
+
+  .css-cube { transform: rotateX(-24deg) rotateY(32deg); }
+  .css-ring-a { transform: rotateX(72deg); }
+  .css-ring-b { transform: rotateY(68deg); }
+}

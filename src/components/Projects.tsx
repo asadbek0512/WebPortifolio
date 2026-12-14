@@ -10,6 +10,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { haptic, HAPTIC_TAP_MS } from '@/lib/haptics';
 import { PROJECTS } from '@/data/projects';
 import type { ProjectData } from '@/data/projects';
 import { activeProjectIndex, progressForProject } from '@/lib/projectsTimeline';
@@ -513,10 +514,14 @@ function PinnedGallery({ projects, labels, onUnavailable }: PinnedGalleryProps) 
 /* ───────────────────────── stack fallback (mobile / reduced motion / no WebGL) ───────────────────────── */
 
 /** Cards narrower than the viewport so the next one peeks in and invites a swipe. */
-const RAIL_CARD_WIDTH = 'w-[78vw] max-w-[24rem]';
+const RAIL_CARD_WIDTH = 'w-[72vw] max-w-[22rem]';
 const RAIL_PARALLAX_PERCENT = 12;
 const RAIL_IMAGE_SCALE = 1.16;
 const CARD_VIEW_AMOUNT = 0.05;
+/** Cover-flow: farthest cards stop receding past this normalised distance from the rail centre. */
+const COVERFLOW_MAX_DEPTH = 1.4;
+const COVERFLOW_Z_BASE = 20;
+const COVERFLOW_Z_STEP = 6;
 
 interface ProjectsStackProps {
   projects: readonly ProjectView[];
@@ -543,7 +548,14 @@ function ProjectsStack({ projects, labels, reduceMotion }: ProjectsStackProps) {
     Array.from(rail.children).forEach((child, index) => {
       const rect = child.getBoundingClientRect();
       const distance = rect.left + rect.width / 2 - railCenter;
-      if (!reduceMotion) (child as HTMLElement).style.setProperty('--p', (distance / railRect.width).toFixed(3));
+      if (!reduceMotion) {
+        const normalised = distance / railRect.width;
+        const element = child as HTMLElement;
+        element.style.setProperty('--p', normalised.toFixed(3));
+        element.style.setProperty('--a', Math.min(Math.abs(normalised), COVERFLOW_MAX_DEPTH).toFixed(3));
+        // nearer cards paint on top (no preserve-3d inside a scroll container)
+        element.style.zIndex = String(COVERFLOW_Z_BASE - Math.round(Math.abs(normalised) * COVERFLOW_Z_STEP));
+      }
       if (Math.abs(distance) < nearestDistance) {
         nearestDistance = Math.abs(distance);
         nearest = index;
@@ -551,6 +563,13 @@ function ProjectsStack({ projects, labels, reduceMotion }: ProjectsStackProps) {
     });
     setActive(nearest);
   }, [reduceMotion]);
+
+  // subtle tick when a new card snaps into the centre (skips the very first sync)
+  const lastActiveRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (lastActiveRef.current !== null && lastActiveRef.current !== active) haptic(HAPTIC_TAP_MS);
+    lastActiveRef.current = active;
+  }, [active]);
 
   useEffect(() => {
     const rail = railRef.current;
@@ -599,7 +618,7 @@ function ProjectsStack({ projects, labels, reduceMotion }: ProjectsStackProps) {
         </div>
         <ol
           ref={railRef}
-          className="swipe-rail -mx-5 -mb-4 -mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-10 pt-4 md:mx-0 md:mb-0 md:mt-0 md:grid md:snap-none md:grid-cols-2 md:gap-8 md:overflow-visible md:px-0 md:pb-0 md:pt-0"
+          className="swipe-rail coverflow-rail -mx-5 -mb-4 -mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-10 pt-4 md:mx-0 md:mb-0 md:mt-0 md:grid md:snap-none md:grid-cols-2 md:gap-8 md:overflow-visible md:px-0 md:pb-0 md:pt-0 md:[scroll-padding-inline:0]"
         >
           {projects.map((project, index) => (
             <StackCard
@@ -670,10 +689,10 @@ function StackCard({ project, index, total, labels, reduceMotion, isActive }: St
   );
 
   return (
-    <motion.li {...motionProps} className={`flex snap-center snap-always md:snap-align-none ${RAIL_CARD_WIDTH} shrink-0 md:w-auto md:max-w-none`}>
+    <motion.li {...motionProps} className={`relative flex snap-center snap-always md:snap-align-none ${RAIL_CARD_WIDTH} shrink-0 md:w-auto md:max-w-none`}>
       <div
         data-active={isActive}
-        className="glass-strong flex w-full flex-col overflow-hidden rounded-3xl transition-[transform,box-shadow,border-color] duration-500 ease-out motion-reduce:transition-none max-md:scale-[0.965] max-md:data-[active=true]:scale-100 max-md:data-[active=true]:border-accent/30 max-md:data-[active=true]:shadow-[0_18px_60px_-12px_rgba(198,255,61,0.35),0_10px_40px_rgba(0,0,0,0.45)]"
+        className="coverflow-card glass-strong flex w-full flex-col overflow-hidden rounded-3xl transition-[box-shadow,border-color] duration-500 ease-out motion-reduce:transition-none max-md:data-[active=true]:border-accent/30 max-md:data-[active=true]:shadow-[0_24px_70px_-10px_rgba(198,255,61,0.42),0_10px_40px_rgba(0,0,0,0.5)]"
       >
         <div
           className="relative aspect-[4/3] w-full overflow-hidden sm:aspect-[16/10]"

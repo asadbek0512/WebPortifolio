@@ -24,7 +24,9 @@
     "tagline": "웹을 아름답게 만듭니다. 서울에서 Next.js, NestJS, Python으로 빠르고 세련된 제품을 만듭니다.",
     "cta_primary": "연락하기",
     "cta_secondary": "작업 보기",
-    "scroll": "스크롤"
+    "scroll": "스크롤",
+    "tilt": "기울여 보세요",
+    "tilt_on": "기울기 활성화"
   },
   "about": {
     "title": "소개",
@@ -49,7 +51,11 @@
     "eyebrow": "기술",
     "headline_pre": "모든 프로젝트를 움직이는",
     "headline_accent": "기술 스택.",
-    "hint": "블록 위에 마우스를 올려보세요"
+    "hint": "블록 위에 마우스를 올려보세요",
+    "filter_all": "전체",
+    "filter_label": "카테고리별 기술 필터",
+    "sphere_hint": "밀어서 회전 · 아이콘을 탭하세요",
+    "clear": "선택 해제"
   },
   "projects": {
     "title": "선정된 작품",

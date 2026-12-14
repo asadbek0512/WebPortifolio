@@ -28,6 +28,7 @@ module.exports = {
         'hero-rise': 'hero-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both',
         'hero-line': 'hero-line 1.1s cubic-bezier(0.16, 1, 0.3, 1) both',
         'hero-drift': 'hero-drift 14s ease-in-out infinite alternate',
+        'tilt-wobble': 'tilt-wobble 2.6s ease-in-out infinite',
       },
       keyframes: {
         'hero-rise': {
@@ -45,6 +46,10 @@ module.exports = {
         'scroll-hint': {
           '0%': { transform: 'translateY(-100%)' },
           '100%': { transform: 'translateY(100%)' },
+        },
+        'tilt-wobble': {
+          '0%, 100%': { transform: 'rotate(-14deg)' },
+          '50%': { transform: 'rotate(14deg)' },
         },
         'pulse-dot': {
           '0%': { boxShadow: '0 0 0 0 rgba(198, 255, 61, 0.6)' },

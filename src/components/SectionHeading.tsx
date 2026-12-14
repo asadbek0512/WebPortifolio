@@ -2,22 +2,12 @@
 
 import { MotionConfig, motion } from 'framer-motion';
 import type { Variants } from 'framer-motion';
+import { useDepthVariants } from '@/hooks/useDepthVariants';
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const STAGGER_S = 0.12;
 const LINE_DURATION_S = 1.1;
-const ITEM_DURATION_S = 0.9;
 const VIEWPORT_MARGIN = '-80px';
-
-const eyebrowVariants: Variants = {
-  hidden: { opacity: 0, y: 24, filter: 'blur(8px)' },
-  visible: {
-    opacity: 1,
-    y: 0,
-    filter: 'blur(0px)',
-    transition: { duration: ITEM_DURATION_S, ease: EASE_OUT_EXPO },
-  },
-};
 
 const lineVariants: Variants = {
   hidden: { y: '110%' },
@@ -33,6 +23,7 @@ interface SectionHeadingProps {
 
 /** Eyebrow pill + sans headline with an italic-serif lime accent line. */
 export default function SectionHeading({ eyebrow, pre, accent, className = '' }: SectionHeadingProps) {
+  const eyebrowVariants = useDepthVariants();
   return (
     <MotionConfig reducedMotion="user">
       <motion.div

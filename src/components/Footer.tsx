@@ -6,7 +6,9 @@ import { CONTACT_LINKS } from '@/data/contact';
 import Logo from '@/components/Logo';
 import { SocialButton } from '@/components/SocialLinks';
 import { scrollToTarget } from '@/components/SmoothScroll';
+import { useIsPhone } from '@/hooks/useIsPhone';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { haptic, HAPTIC_SELECT_MS } from '@/lib/haptics';
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const WORDMARK_DURATION_S = 1.4;
@@ -14,6 +16,10 @@ const WORDMARK_OFFSET_PX = 60;
 const ACCENT = '#C6FF3D';
 const VIEWPORT_MARGIN = '-60px';
 const TOP_TARGET = '#home';
+const PHONE_WORDMARK_TILT_DEG = 24;
+const PHONE_PERSPECTIVE_PX = 700;
+const PRESS_SPRING = { type: 'spring', stiffness: 520, damping: 22, mass: 0.7 } as const;
+const PRESS_SCALE = 0.94;
 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg';
@@ -29,6 +35,8 @@ const NAV_ITEMS = [
 export default function Footer() {
   const { t } = useLanguage();
   const reduced = usePrefersReducedMotion();
+  const isPhone = useIsPhone();
+  const phone3d = Boolean(isPhone) && !reduced;
   const currentYear = new Date().getFullYear();
 
   const handleNavClick = (event: React.MouseEvent<HTMLAnchorElement>, href: string): void => {
@@ -42,6 +50,11 @@ export default function Footer() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent"
       />
+      {/* phones: aurora glow rising behind the wordmark */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-72 overflow-hidden md:hidden">
+        <span className="aurora-blob aurora-blob-a -left-16 bottom-[-4rem] h-60 w-60 bg-accent/25" />
+        <span className="aurora-blob aurora-blob-b -right-16 bottom-[-3rem] h-56 w-56 bg-[#2DE0C4]/20" />
+      </div>
 
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-col gap-7 md:flex-row md:items-start md:justify-between md:gap-10">
@@ -97,8 +110,16 @@ export default function Footer() {
             backgroundClip: 'text',
             color: 'transparent',
           }}
-          initial={{ opacity: 0, y: reduced ? 0 : WORDMARK_OFFSET_PX }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{
+            opacity: 0,
+            y: reduced ? 0 : WORDMARK_OFFSET_PX,
+            ...(phone3d ? { rotateX: PHONE_WORDMARK_TILT_DEG, transformPerspective: PHONE_PERSPECTIVE_PX } : {}),
+          }}
+          whileInView={{
+            opacity: 1,
+            y: 0,
+            ...(phone3d ? { rotateX: 0, transformPerspective: PHONE_PERSPECTIVE_PX } : {}),
+          }}
           viewport={{ once: true, margin: VIEWPORT_MARGIN }}
           transition={{ duration: reduced ? 0 : WORDMARK_DURATION_S, ease: EASE_OUT_EXPO }}
         >
@@ -110,10 +131,15 @@ export default function Footer() {
             © {currentYear} Khusanov Asadbek. {t('footer.copyright')}
           </p>
           <p className="hidden md:block">{t('footer.built_with')}</p>
-          <button
+          <motion.button
             type="button"
-            onClick={() => scrollToTarget(TOP_TARGET)}
-            className={`glass press group inline-flex items-center gap-2 rounded-full px-5 py-2 text-[12px] font-medium uppercase tracking-[0.2em] text-ink/80 transition-colors hover:border-accent/60 hover:text-accent ${FOCUS_RING}`}
+            whileTap={{ scale: PRESS_SCALE }}
+            transition={PRESS_SPRING}
+            onClick={() => {
+              haptic(HAPTIC_SELECT_MS);
+              scrollToTarget(TOP_TARGET);
+            }}
+            className={`glass group inline-flex items-center gap-2 rounded-full px-5 py-2 text-[12px] font-medium uppercase tracking-[0.2em] text-ink/80 transition-colors hover:border-accent/60 hover:text-accent ${FOCUS_RING}`}
           >
             {t('footer.back_to_top')}
             <svg
@@ -126,7 +152,7 @@ export default function Footer() {
             >
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 19V5M6 11l6-6 6 6" />
             </svg>
-          </button>
+          </motion.button>
         </div>
       </div>
     </footer>

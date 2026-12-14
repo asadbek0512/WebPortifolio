@@ -6,6 +6,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { EDUCATION } from '@/data/career';
 import SectionHeading from '@/components/SectionHeading';
 import Timeline, { TimelineNode, TimelineReveal } from '@/components/Timeline';
+import TiltCard from '@/components/TiltCard';
 
 const LOGO_SIZES = '(max-width: 768px) 80vw, 260px';
 
@@ -68,6 +69,7 @@ export default function Education() {
             <div key={entry.id} className="relative pl-12 md:pl-16">
               <TimelineNode topClass="top-9 md:top-11" />
               <TimelineReveal>
+                <TiltCard maxTiltDeg={5} pointerTilt={false} gyro gloss>
                 <article className="glass-strong group grid overflow-hidden rounded-[1.75rem] transition-[border-color,box-shadow] duration-500 hover:border-accent/40 hover:shadow-accent-glow md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
                   <LogoPanel
                     src={entry.logoSrc}
@@ -102,6 +104,7 @@ export default function Education() {
                     </p>
                   </div>
                 </article>
+                </TiltCard>
               </TimelineReveal>
             </div>
           ))}

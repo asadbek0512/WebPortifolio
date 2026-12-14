@@ -10,6 +10,7 @@ import {
   useTransform,
 } from 'framer-motion';
 import type { MotionValue } from 'framer-motion';
+import { useIsPhone } from '@/hooks/useIsPhone';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -23,6 +24,9 @@ const HALF = 0.5;
 const FULL = 1;
 const HEAD_FADE_EDGE = 0.015;
 const PERCENT = 100;
+const PHONE_FLIP_DEG = -22;
+const PHONE_PERSPECTIVE_PX = 900;
+const PHONE_BLUR_PX = 10;
 
 interface TimelineContextValue {
   progress: MotionValue<number>;
@@ -137,8 +141,13 @@ export function TimelineNode({ topClass = 'top-0', small = false }: TimelineNode
       data-lit={lit}
       className={`absolute left-0 flex w-[22px] items-center justify-center ${topClass}`}
     >
+      {lit && (
+        <span
+          className={`node-ping absolute rounded-full border border-accent/70 md:hidden ${ring}`}
+        />
+      )}
       <span
-        className={`flex items-center justify-center rounded-full border bg-bg transition-[border-color,box-shadow] duration-500 ${ring} ${
+        className={`relative flex items-center justify-center rounded-full border bg-bg transition-[border-color,box-shadow] duration-500 ${ring} ${
           lit
             ? 'border-accent shadow-[0_0_20px_4px_rgba(198,255,61,0.45)]'
             : 'border-white/15 shadow-none'
@@ -159,14 +168,34 @@ interface TimelineRevealProps {
   className?: string;
 }
 
-/** Slides content in from the right as it enters view (static when reduced motion). */
+/**
+ * Slides content in from the right as it enters view (static when reduced motion).
+ * Phones: the card swings in around the Y axis (perspective) and de-blurs.
+ */
 export function TimelineReveal({ children, className }: TimelineRevealProps) {
   const reduced = usePrefersReducedMotion();
+  const isPhone = useIsPhone();
+  const phone3d = Boolean(isPhone) && !reduced;
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, x: reduced ? 0 : REVEAL_OFFSET_PX }}
-      whileInView={{ opacity: 1, x: 0 }}
+      style={phone3d ? { transformOrigin: '0% 50%' } : undefined}
+      initial={
+        phone3d
+          ? {
+              opacity: 0,
+              x: REVEAL_OFFSET_PX,
+              rotateY: PHONE_FLIP_DEG,
+              filter: `blur(${PHONE_BLUR_PX}px)`,
+              transformPerspective: PHONE_PERSPECTIVE_PX,
+            }
+          : { opacity: 0, x: reduced ? 0 : REVEAL_OFFSET_PX }
+      }
+      whileInView={
+        phone3d
+          ? { opacity: 1, x: 0, rotateY: 0, filter: 'blur(0px)', transformPerspective: PHONE_PERSPECTIVE_PX }
+          : { opacity: 1, x: 0 }
+      }
       viewport={{ once: true, margin: REVEAL_MARGIN }}
       transition={{ duration: reduced ? 0 : REVEAL_DURATION_S, ease: EASE_OUT_EXPO }}
     >
