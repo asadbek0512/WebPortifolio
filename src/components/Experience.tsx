@@ -19,7 +19,7 @@ export default function Experience() {
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
+        className="section-glow pointer-events-none absolute inset-0 -z-10"
         style={{
           background:
             'radial-gradient(40% 30% at 85% 12%, rgba(198,255,61,0.08), transparent 70%),' +

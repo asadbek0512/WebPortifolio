@@ -207,7 +207,7 @@ export default function Navbar() {
                   <motion.div
                     id="mobile-menu"
                     ref={panelRef}
-                    className="glass-strong absolute right-0 top-[56px] z-[999] w-[230px] overflow-hidden rounded-2xl py-2"
+                    className="glass-strong !bg-[rgba(8,11,16,0.97)] absolute right-0 top-[56px] z-[999] w-[230px] overflow-hidden rounded-2xl py-2"
                     initial={{ opacity: 0, y: -8, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -8, scale: 0.95 }}

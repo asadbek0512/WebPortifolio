@@ -139,7 +139,7 @@ export default function Hero() {
                 {t('hero.headline_pre')}
               </span>
             </span>
-            <span className="block overflow-hidden pb-[0.14em]">
+            <span className="-mb-[0.1em] block overflow-hidden pb-[0.24em]">
               <span className="animate-hero-line serif-accent block text-gradient-accent" style={introDelay(3)}>
                 {t('hero.headline_accent')}
               </span>
@@ -176,7 +176,7 @@ export default function Hero() {
                 event.preventDefault();
                 scrollToTarget('#projects');
               }}
-              className="glass inline-flex items-center justify-center rounded-full px-7 py-3.5 text-[14px] font-medium text-ink transition-colors duration-300 hover:border-accent/50 hover:text-accent"
+              className="glass-strong inline-flex items-center justify-center rounded-full px-7 py-3.5 text-[14px] font-medium text-ink transition-colors duration-300 hover:border-accent/50 hover:text-accent"
             >
               {t('hero.cta_secondary')}
             </a>
@@ -195,7 +195,7 @@ export default function Hero() {
           Seoul — Korea
         </span>
 
-        <div className="mx-auto flex flex-col items-center gap-3 md:mx-0">
+        <div className="mx-auto flex flex-col items-center gap-3 md:mx-0 [@media(max-height:760px)]:invisible">
           <span className="text-[10px] uppercase tracking-[0.34em] text-ink/40">{t('hero.scroll')}</span>
           <span className="relative block h-10 w-px overflow-hidden bg-white/10">
             <span className="absolute inset-0 animate-scroll-hint bg-accent" />

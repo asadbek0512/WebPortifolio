@@ -95,7 +95,7 @@ export default function TechStack() {
     <section id="stack" className="relative overflow-x-clip px-5 py-20 font-sans md:px-12 md:py-36">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
+        className="section-glow pointer-events-none absolute inset-0 -z-10"
         style={{
           background:
             'radial-gradient(50% 40% at 80% 20%, rgba(198,255,61,0.07), transparent 70%),' +

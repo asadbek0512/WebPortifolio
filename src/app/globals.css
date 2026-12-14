@@ -27,6 +27,12 @@ select:focus-visible {
   outline-offset: 1px;
 }
 
+/* ambient section glow: fade out at the section's top/bottom so gradients never end in a hard edge */
+.section-glow {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+}
+
 .skip-link {
   position: fixed;
   left: 1rem;
@@ -125,6 +131,9 @@ body {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  /* extend the gradient box below the baseline so italic descenders (y, p, j) are painted */
+  padding-bottom: 0.22em;
+  margin-bottom: -0.22em;
 }
 
 .serif-accent {

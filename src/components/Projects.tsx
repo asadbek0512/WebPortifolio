@@ -135,7 +135,7 @@ function SectionHeader({ eyebrow, pre, accent, compact = false }: SectionHeaderP
             {pre}
           </motion.span>
         </span>
-        <span className="block overflow-hidden pb-[0.14em]">
+        <span className="-mb-[0.12em] block overflow-hidden pb-[0.26em]">
           <motion.span className="serif-accent text-gradient-accent block" variants={lineVariants}>
             {accent}
           </motion.span>

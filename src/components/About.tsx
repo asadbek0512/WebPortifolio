@@ -82,7 +82,7 @@ export default function About() {
     >
       <motion.div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
+        className="section-glow pointer-events-none absolute inset-0 -z-10"
         style={{
           y: prefersReducedMotion ? 0 : glowY,
           background:
@@ -148,7 +148,7 @@ export default function About() {
                 {t('about.headline_pre')}
               </motion.span>
             </span>
-            <span className="block overflow-hidden pb-[0.14em]">
+            <span className="-mb-[0.12em] block overflow-hidden pb-[0.26em]">
               <motion.span className="serif-accent block text-gradient-accent" variants={lineVariants}>
                 {t('about.headline_accent')}
               </motion.span>

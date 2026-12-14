@@ -295,7 +295,7 @@ export default function Contact() {
                       {t('contact.headline_pre')}
                     </motion.span>
                   </span>
-                  <span className="block overflow-hidden pb-[0.16em]">
+                  <span className="-mb-[0.12em] block overflow-hidden pb-[0.26em]">
                     <motion.span className="serif-accent block" variants={lineVariants}>
                       {t('contact.headline_accent')}
                     </motion.span>

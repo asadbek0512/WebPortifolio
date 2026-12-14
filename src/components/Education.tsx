@@ -49,7 +49,7 @@ export default function Education() {
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
+        className="section-glow pointer-events-none absolute inset-0 -z-10"
         style={{
           background: 'radial-gradient(45% 40% at 20% 40%, rgba(198,255,61,0.07), transparent 70%)',
         }}

@@ -87,7 +87,7 @@ export default function LanguageSwitcher({ variant = 'default' }: LanguageSwitch
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            className={`absolute top-full right-0 mt-2 glass-strong rounded-2xl py-2 shadow-[0_8px_32px_rgba(0,0,0,0.6)] z-[9999] ${
+            className={`absolute top-full right-0 mt-2 glass-strong !bg-[rgba(8,11,16,0.97)] rounded-2xl py-2 shadow-[0_8px_32px_rgba(0,0,0,0.6)] z-[9999] ${
               isSmall ? 'w-32' : 'w-40'
             }`}
             initial={{ opacity: 0, y: -8, scale: 0.95 }}
