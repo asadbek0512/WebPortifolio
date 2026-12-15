@@ -21,7 +21,7 @@ const BADGE_DEPTH_PX = 54;
 const GLOW_DEPTH_PX = -50;
 const PARALLAX_PX = 46;
 
-const PROFILE_SRC = '/profile.webp';
+const PROFILE_SRC = '/profile-2026.webp';
 const PROFILE_SIZES = '(max-width: 768px) 80vw, 460px';
 
 interface StatItem {
