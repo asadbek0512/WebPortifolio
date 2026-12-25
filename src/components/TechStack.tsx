@@ -217,7 +217,7 @@ export default function TechStack() {
               onFilter={handleFilter}
               selectedName={selectedName}
               onSelect={handleSelect}
-              sceneRequested={isFull ? sceneRequested : sphereOptedIn}
+              sceneRequested={sceneRequested || sphereOptedIn}
               nearViewport={nearViewport}
               lowEnd={!isFull}
               needsOptIn={!isFull}
