@@ -22,6 +22,7 @@ const RibbonScene = dynamic(() => import('@/components/RibbonScene'), { ssr: fal
 
 const INTRO_DELAY_S = 0.35;
 const STAGGER_S = 0.13;
+const DOWNLOAD_INTRO_STEP = 5.5;
 const SOCIAL_INTRO_STEP = 6;
 const SOCIAL_STEP_FRACTION = 0.4;
 const SCROLL_FADE_END = 0.7;
@@ -38,6 +39,11 @@ const TILT_CONFIRM_MS = 2200;
 const PRESS_SPRING = { type: 'spring', stiffness: 520, damping: 22, mass: 0.7 } as const;
 const PRESS_SCALE = 0.93;
 const HOVER_LIFT_PX = -2;
+
+const DOWNLOADS = [
+  { href: '/files/resume.pdf', labelKey: 'hero.download_resume' },
+  { href: '/files/portfolio.pdf', labelKey: 'hero.download_portfolio' },
+] as const;
 
 /** CSS-driven intro (see `hero-rise` / `hero-line` keyframes): visible without waiting for hydration. */
 function introDelay(index: number): { animationDelay: string } {
@@ -261,6 +267,25 @@ export default function Hero() {
             >
               {t('hero.cta_secondary')}
             </motion.a>
+          </div>
+
+          <div
+            style={introDelay(DOWNLOAD_INTRO_STEP)}
+            className="animate-hero-rise mt-4 flex w-full items-stretch justify-center gap-2.5 sm:w-auto sm:items-center [@media(max-height:520px)]:hidden"
+          >
+            {DOWNLOADS.map(({ href, labelKey }) => (
+              <a
+                key={href}
+                href={href}
+                download
+                className="glass press inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium text-ink/85 transition-colors duration-300 hover:border-accent/50 hover:text-accent sm:flex-none sm:px-5"
+              >
+                <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                {t(labelKey)}
+              </a>
+            ))}
           </div>
 
           <SocialRow
