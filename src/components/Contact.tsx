@@ -273,8 +273,9 @@ export default function Contact() {
             className="pointer-events-none absolute inset-x-6 -bottom-6 top-10 -z-10 rounded-[3rem] bg-accent/25 blur-3xl"
           />
 
+          {/* clip, not hidden: focusing a field must not scroll the card into its decorative overflow */}
           <div
-            className="relative overflow-hidden rounded-[2rem] p-5 text-bg shadow-[0_40px_140px_rgba(198,255,61,0.22),inset_0_1px_0_rgba(255,255,255,0.65)] sm:p-8 md:rounded-[3rem] lg:p-14"
+            className="relative overflow-clip rounded-[2rem] p-5 text-bg shadow-[0_40px_140px_rgba(198,255,61,0.22),inset_0_1px_0_rgba(255,255,255,0.65)] sm:p-8 md:rounded-[3rem] lg:p-14"
             style={{ background: 'linear-gradient(135deg, #DDFF7F 0%, #C6FF3D 42%, #A9F23C 100%)' }}
           >
             {/* decorative layers (all clipped by the card) */}
@@ -378,7 +379,7 @@ export default function Contact() {
                 style={{ '--conic-fill': '#06080C' } as CSSProperties}
                 className="conic-m flex min-w-0 flex-col rounded-[1.5rem] border border-white/10 bg-[#06080C] p-5 text-ink shadow-[0_24px_70px_rgba(5,7,10,0.45)] sm:p-7 md:rounded-[2rem] md:p-8"
               >
-                <div aria-live="polite" role="status">
+                <div aria-live="polite" role="status" className={status === 'success' ? 'my-auto' : undefined}>
                   {status === 'success' && (
                     <div className="flex min-h-[22rem] flex-col items-start justify-center gap-4">
                       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-bg shadow-accent-glow">
