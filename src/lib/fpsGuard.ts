@@ -6,7 +6,8 @@ const INITIAL_WARMUP_MS = 3500;
 const WARMUP_MS = 1500;
 const WINDOW_MS = 2000;
 const MIN_FRAMES_PER_WINDOW = 24;
-const LOW_FPS_THRESHOLD = 40;
+/** Must stay below 30: Low Power Mode (iOS, macOS) caps rAF at a steady 30 fps, which is not jank. */
+const LOW_FPS_THRESHOLD = 26;
 const JANK_FRAME_MS = 50;
 const JANK_FRACTION = 0.3;
 const IGNORE_DELTA_MS = 1000;

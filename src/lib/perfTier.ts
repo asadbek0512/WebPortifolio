@@ -26,7 +26,6 @@ const DESKTOP_MIN_WIDTH_PX = 1024;
 const VERY_LOW_MEMORY_GB = 2;
 const LOW_MEMORY_GB = 4;
 const VERY_LOW_CORES = 2;
-const SLOW_DOWNLINK_MBPS = 1.5;
 const SLOW_EFFECTIVE_TYPES: readonly string[] = ['slow-2g', '2g', '3g'];
 
 /** UA tokens of in-app browsers / WebViews that kill heavy pages. */
@@ -38,7 +37,7 @@ const SAFARI_TOKEN_PATTERN = /Safari\//;
 
 interface NavigatorHints {
   deviceMemory?: number;
-  connection?: { saveData?: boolean; effectiveType?: string; downlink?: number };
+  connection?: { saveData?: boolean; effectiveType?: string };
 }
 
 type Listener = () => void;
@@ -104,10 +103,10 @@ function detectAutoTier(): PerfTier {
     (memory !== null && memory <= VERY_LOW_MEMORY_GB) || (cores !== null && cores <= VERY_LOW_CORES);
   const lowMemory = memory !== null && memory <= LOW_MEMORY_GB;
 
+  // `downlink` is deliberately ignored: early in a visit it is a guess that reads low on fast connections
   const slowNetwork =
     connection?.saveData === true ||
-    (typeof connection?.effectiveType === 'string' && SLOW_EFFECTIVE_TYPES.includes(connection.effectiveType)) ||
-    (typeof connection?.downlink === 'number' && connection.downlink > 0 && connection.downlink < SLOW_DOWNLINK_MBPS);
+    (typeof connection?.effectiveType === 'string' && SLOW_EFFECTIVE_TYPES.includes(connection.effectiveType));
 
   if (window.matchMedia(REDUCED_MOTION_QUERY).matches) return 'minimal';
   if (isInAppBrowser()) return 'minimal';
