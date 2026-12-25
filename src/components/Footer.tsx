@@ -5,7 +5,6 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { CONTACT_LINKS } from '@/data/contact';
 import Logo from '@/components/Logo';
 import { SocialButton } from '@/components/SocialLinks';
-import PerfToggle from '@/components/PerfToggle';
 import { scrollToTarget } from '@/components/SmoothScroll';
 import { useIsPhone } from '@/hooks/useIsPhone';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
@@ -99,8 +98,6 @@ export default function Footer() {
             ))}
           </ul>
         </div>
-
-        <PerfToggle className="mt-8 md:mt-10" focusClassName={FOCUS_RING} />
 
         {/* wordmark */}
         <motion.p

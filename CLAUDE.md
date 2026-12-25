@@ -16,7 +16,7 @@ Single-page portfolio (Seoul, South Korea). WebGL ribbon hero, 3D tech stack, sc
 
 ## Architecture
 - `src/app/` — `layout.tsx` (fonts, metadata), `page.tsx` (section order), `api/contact/route.ts`, `opengraph-image.tsx`, `robots.ts`, `sitemap.ts`, `error.tsx`, `not-found.tsx`, `globals.css`
-- `src/components/` — sections: Hero, About, TechStack, Projects, Experience, Education, Contact, Footer, Navbar; scenes: RibbonScene, TechScene, ProjectsScene; helpers: SmoothScroll, Providers, JsonLd, Timeline, StatusPage, LanguageSwitcher, Logo, SkipLink
+- `src/components/` — sections: Hero, About, TechStack, Projects, Experience, Education, Contact, Footer, Navbar; scenes: RibbonScene, TechOrbit, ProjectsScene; helpers: SmoothScroll, Providers, JsonLd, Timeline, StatusPage, LanguageSwitcher, Logo, SkipLink
 - `src/data/` — content: `projects.ts`, `techStack.ts`, `career.ts`, `contact.ts`
 - `src/lib/` — `siteConfig.ts` (SEO facts, SITE_URL), `locales.ts`, `contactValidation.ts`, `projectsTimeline.ts` (scroll → active project math)
 - `src/hooks/` — `useMediaQuery`, `usePageVisible`, `usePrefersReducedMotion`, `useIdleAfterLoad`
@@ -30,14 +30,14 @@ Single-page portfolio (Seoul, South Korea). WebGL ribbon hero, 3D tech stack, sc
 
 ## Performance tiers (adaptive quality)
 - `src/lib/perfTier.ts` = single source of truth: `full` (desktop) · `lite` (phones/tablets, default) · `minimal` (in-app browsers like Telegram/Instagram, low-end, Save-Data/slow network, reduced motion). `usePerfTier()` hook; mirrored to `<html data-perf-tier>` by an inline boot script (`lib/perfBootScript.ts`) so CSS adapts before paint.
-- Override: `?perf=full|lite|minimal` (testing, pins the tier) · footer / mobile-menu "Animations" toggle (`PerfToggle`, localStorage `perf-preference`) · FPS guard (`lib/fpsGuard.ts`) steps the tier down for the session (sessionStorage `perf-tier-cap`) when median fps < 40 / jank.
+- Override: `?perf=full|lite|minimal` (testing, pins the tier) · FPS guard (`lib/fpsGuard.ts`) steps the tier down for the session (sessionStorage `perf-tier-cap`) when median fps < 40 / jank.
 - lite: ONE small canvas max (`useCanvasSlot` + `lib/canvasSlots.ts`), hero ribbons ~4.5k particles dpr 1 no bloom, tech sphere only after tap ("Interactive 3D", 512² atlas), no blur/grain/particles, `backdrop-filter` only on `.glass-keep` (nav pill, dock). minimal: no WebGL at all, plain stacked project cards, tile grid.
 - CSS tier rules live at the end of `globals.css`. Never treat `webglcontextlost` on a *detached* canvas as a failure (deliberate unmount).
 - Images: `public/projects/*.webp` ≤1280px (originals in git-ignored `assets-src/`); `src/data/projectBlur.ts` = blur placeholders. `next.config.js` limits `deviceSizes` — any hand-built `/_next/image?w=` URL must use a listed width (1280 for the desktop scene).
 - Measure: `scripts/perfProbe.mjs` (header documents setup; needs playwright-core installed OUTSIDE the project). Build for measuring with `NEXT_DIST_DIR=.next-perf next build` so a running `next dev` is not clobbered.
 
 ## WebGL scenes
-RibbonScene (Hero), TechScene (TechStack), ProjectsScene (Projects). Shared patterns:
+RibbonScene (Hero), TechOrbit (TechStack), ProjectsScene (Projects). Shared patterns:
 - Loaded via `next/dynamic({ ssr: false })`; mounted lazily (`useIdleAfterLoad`, `useInView` near viewport)
 - Desktop/mobile tier decided at mount (media query), not live-resized; mobile = fewer particles, lower DPR
 - `frameloop` = `'never'` when offscreen (IntersectionObserver) or tab hidden (`usePageVisible`)

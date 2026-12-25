@@ -6,17 +6,15 @@
  *  minimal in-app browsers (Telegram, Instagram…), low-end / Save-Data / slow network / reduced motion:
  *          no WebGL, no blur / backdrop-filter, no grain, no gyro
  *
- * The tier is resolved on the client (URL override > user choice > auto-detect capped by the FPS guard)
+ * The tier is resolved on the client (URL override > auto-detect capped by the FPS guard)
  * and mirrored to `<html data-perf-tier>` so CSS can adapt before React renders anything.
  */
 
 export type PerfTier = 'full' | 'lite' | 'minimal';
-export type PerfPreference = PerfTier | 'auto';
 
 export const PERF_TIERS: readonly PerfTier[] = ['full', 'lite', 'minimal'];
 export const PERF_QUERY_PARAM = 'perf';
 export const PERF_ATTRIBUTE = 'data-perf-tier';
-export const PERF_PREFERENCE_KEY = 'perf-preference';
 export const PERF_CAP_KEY = 'perf-tier-cap';
 
 /** Phones and small tablets. */
@@ -53,7 +51,6 @@ let initialised = false;
 let currentTier: PerfTier = SERVER_TIER;
 let autoTier: PerfTier = SERVER_TIER;
 let capTier: PerfTier | null = null;
-let preference: PerfPreference = 'auto';
 let urlOverride: PerfTier | null = null;
 
 function isPerfTier(value: unknown): value is PerfTier {
@@ -68,19 +65,17 @@ function lowerOf(a: PerfTier, b: PerfTier): PerfTier {
   return rank(a) <= rank(b) ? a : b;
 }
 
-function readStorage(storage: 'local' | 'session', key: string): string | null {
+function readSession(key: string): string | null {
   try {
-    return (storage === 'local' ? window.localStorage : window.sessionStorage).getItem(key);
+    return window.sessionStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function writeStorage(storage: 'local' | 'session', key: string, value: string | null): void {
+function writeSession(key: string, value: string): void {
   try {
-    const target = storage === 'local' ? window.localStorage : window.sessionStorage;
-    if (value === null) target.removeItem(key);
-    else target.setItem(key, value);
+    window.sessionStorage.setItem(key, value);
   } catch {
     /* storage blocked (private mode / in-app) — the tier just won't persist */
   }
@@ -123,7 +118,6 @@ function detectAutoTier(): PerfTier {
 
 function resolveTier(): PerfTier {
   if (urlOverride) return urlOverride;
-  if (preference !== 'auto') return preference;
   return capTier ? lowerOf(autoTier, capTier) : autoTier;
 }
 
@@ -143,10 +137,7 @@ export function initPerfTier(): void {
   const queryValue = new URLSearchParams(window.location.search).get(PERF_QUERY_PARAM);
   urlOverride = isPerfTier(queryValue) ? queryValue : null;
 
-  const storedPreference = readStorage('local', PERF_PREFERENCE_KEY);
-  preference = storedPreference === 'auto' || isPerfTier(storedPreference) ? storedPreference : 'auto';
-
-  const storedCap = readStorage('session', PERF_CAP_KEY);
+  const storedCap = readSession(PERF_CAP_KEY);
   capTier = isPerfTier(storedCap) ? storedCap : null;
 
   autoTier = detectAutoTier();
@@ -168,27 +159,10 @@ export function subscribePerfTier(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
-export function getPerfPreference(): PerfPreference {
-  initPerfTier();
-  return preference;
-}
-
-/** True while the tier is pinned (URL override or user choice) — the FPS guard stays out of the way. */
+/** True while the tier is pinned (URL override) — the FPS guard stays out of the way. */
 export function isPerfTierPinned(): boolean {
   initPerfTier();
-  return urlOverride !== null || preference !== 'auto';
-}
-
-/** The user's explicit choice from the "Animations" control. Clears any automatic cap. */
-export function setPerfPreference(next: PerfPreference): void {
-  initPerfTier();
-  preference = next;
-  capTier = null;
-  writeStorage('local', PERF_PREFERENCE_KEY, next === 'auto' ? null : next);
-  writeStorage('session', PERF_CAP_KEY, null);
-  commit();
-  // the stored preference itself changed (even if the effective tier did not)
-  listeners.forEach((listener) => listener());
+  return urlOverride !== null;
 }
 
 /** Step down one tier for the rest of the session (FPS guard / context loss). Returns the new tier. */
@@ -198,7 +172,7 @@ export function downgradePerfTier(floor: PerfTier = 'minimal'): PerfTier {
   const index = PERF_TIERS.indexOf(currentTier);
   const next = PERF_TIERS[Math.min(index + 1, PERF_TIERS.indexOf(floor))];
   capTier = next;
-  writeStorage('session', PERF_CAP_KEY, next);
+  writeSession(PERF_CAP_KEY, next);
   commit();
   return currentTier;
 }
@@ -208,6 +182,6 @@ export function reportWebGlFailure(): void {
   initPerfTier();
   if (isPerfTierPinned() && currentTier === 'minimal') return;
   capTier = 'minimal';
-  writeStorage('session', PERF_CAP_KEY, 'minimal');
-  if (urlOverride === null && preference === 'auto') commit();
+  writeSession(PERF_CAP_KEY, 'minimal');
+  if (urlOverride === null) commit();
 }

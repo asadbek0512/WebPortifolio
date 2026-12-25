@@ -4,7 +4,6 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
-import PerfToggle from '@/components/PerfToggle';
 import Logo from '@/components/Logo';
 import { SocialButton } from '@/components/SocialLinks';
 import { CONTACT_LINKS } from '@/data/contact';
@@ -340,8 +339,6 @@ export default function Navbar() {
                 ))}
               </div>
             </div>
-
-            <PerfToggle className="mt-8" focusClassName={FOCUS_RING_SHEET} />
 
             <ul className="mt-8 flex items-center justify-center gap-3 pt-2">
               {CONTACT_LINKS.map((link) => (

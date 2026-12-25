@@ -218,12 +218,5 @@
     "error_text": "An unexpected error occurred. You can try again or head back home.",
     "retry": "Try again",
     "back_home": "Back to home"
-  },
-  "perf": {
-    "label": "Animations",
-    "auto": "Auto",
-    "full": "Full",
-    "lite": "Light",
-    "off": "Off"
   }
 }

@@ -2,7 +2,6 @@ import {
   IN_APP_UA_SOURCE,
   PERF_ATTRIBUTE,
   PERF_CAP_KEY,
-  PERF_PREFERENCE_KEY,
   PERF_QUERY_PARAM,
 } from '@/lib/perfTier';
 
@@ -16,10 +15,8 @@ var d=document.documentElement,w=window,n=navigator,u=n.userAgent,T=['full','lit
 function ok(v){return T.indexOf(v)>-1}
 var q=new URLSearchParams(location.search).get('${PERF_QUERY_PARAM}'),t=null;
 if(ok(q)){t=q}else{
-var p=null,c=null;
-try{p=localStorage.getItem('${PERF_PREFERENCE_KEY}')}catch(e){}
+var c=null;
 try{c=sessionStorage.getItem('${PERF_CAP_KEY}')}catch(e){}
-if(ok(p)){t=p}else{
 var phone=w.matchMedia('(max-width: 767px)').matches||(w.matchMedia('(pointer: coarse)').matches&&w.innerWidth<1024);
 var inapp=/${IN_APP_UA_SOURCE}/i.test(u)||(/iPhone|iPad|iPod/.test(u)&&!/Safari\\//.test(u));
 var red=w.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,5 +25,5 @@ var slow=cn.saveData===true||/^(slow-2g|2g|3g)$/.test(cn.effectiveType||'');
 var low=(n.deviceMemory&&n.deviceMemory<=2)||(n.hardwareConcurrency&&n.hardwareConcurrency<=2);
 t=(red||inapp)?'minimal':phone?((slow||low)?'minimal':'lite'):((slow||low)?'lite':'full');
 if(ok(c)&&T.indexOf(c)>T.indexOf(t))t=c;
-}}
+}
 d.setAttribute('${PERF_ATTRIBUTE}',t)}catch(e){}})();`;

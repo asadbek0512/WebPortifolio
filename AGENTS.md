@@ -4,7 +4,7 @@ Next.js 14 App Router single-page portfolio. Dark (#05070A) + lime (#C6FF3D) gla
 
 ## Map
 - `src/app/page.tsx` — section order; `src/app/api/contact/route.ts` — contact API
-- `src/components/` — sections + `RibbonScene`, `TechScene`, `ProjectsScene`
+- `src/components/` — sections + `RibbonScene`, `TechOrbit`, `ProjectsScene`
 - `src/data/*` — content (projects, techStack, career, contact)
 - `src/lib/*` — `siteConfig`, `locales`, `contactValidation`, `projectsTimeline`
 - `src/hooks/*` — `useMediaQuery`, `usePageVisible`, `usePrefersReducedMotion`, `useIdleAfterLoad`

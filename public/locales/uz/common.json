@@ -218,12 +218,5 @@
     "error_text": "Kutilmagan xatolik yuz berdi. Qayta urinib ko'ring yoki bosh sahifaga qayting.",
     "retry": "Qayta urinish",
     "back_home": "Bosh sahifaga qaytish"
-  },
-  "perf": {
-    "label": "Animatsiyalar",
-    "auto": "Avto",
-    "full": "To'liq",
-    "lite": "Yengil",
-    "off": "O'chiq"
   }
 }
