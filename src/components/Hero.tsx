@@ -41,8 +41,8 @@ const PRESS_SCALE = 0.93;
 const HOVER_LIFT_PX = -2;
 
 const DOWNLOADS = [
-  { href: '/files/resume.pdf', labelKey: 'hero.download_resume' },
-  { href: '/files/portfolio.pdf', labelKey: 'hero.download_portfolio' },
+  { href: '/files/resume.pdf', labelKey: 'hero.view_resume' },
+  { href: '/files/portfolio.pdf', labelKey: 'hero.view_portfolio' },
 ] as const;
 
 /** CSS-driven intro (see `hero-rise` / `hero-line` keyframes): visible without waiting for hydration. */
@@ -277,11 +277,12 @@ export default function Hero() {
               <a
                 key={href}
                 href={href}
-                download
+                target="_blank"
+                rel="noopener noreferrer"
                 className="glass press inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium text-ink/85 transition-colors duration-300 hover:border-accent/50 hover:text-accent sm:flex-none sm:px-5"
               >
                 <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 17L17 7M9 7h8v8" />
                 </svg>
                 {t(labelKey)}
               </a>
