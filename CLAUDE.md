@@ -1,6 +1,6 @@
 # Asadbek Portfolio
 
-Single-page portfolio (Seoul, South Korea). WebGL ribbon hero, 3D tech stack, scroll-driven projects gallery, timelines, contact form → Telegram. Trilingual: en / uz / kr. Live: khusanovdev.uz.
+Single-page portfolio (Seoul, South Korea). WebGL ribbon hero, 3D tech stack, scroll-driven projects gallery, timelines, contact form → Gmail. Trilingual: en / uz / kr. Live: khusanovdev.uz.
 
 ## Stack
 - Next.js 14.2 (App Router) + TypeScript (strict) + Tailwind 3.4
@@ -46,8 +46,8 @@ RibbonScene (Hero), TechOrbit (TechStack), ProjectsScene (Projects). Shared patt
 
 ## Contact API (`/api/contact`)
 - POST `{name, email, message, website}`; validation in `lib/contactValidation.ts`
-- Env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (`.env.local`, see `.env.example`); `NEXT_PUBLIC_SITE_URL` optional
-- Missing env → 503 → UI shows `mailto:` fallback. Telegram failure → 502.
+- Env: `GMAIL_USER`, `GMAIL_APP_PASSWORD` (Google App Password) (`.env.local`, see `.env.example`); `NEXT_PUBLIC_SITE_URL` optional
+- Missing env → 503 → UI shows `mailto:` fallback. Mail send failure → 502.
 - Rate limit: 5 req/hour per IP (in-memory, resets on restart). Honeypot field `website` → fake `{ok:true}`. Body >10k chars → 413.
 
 ## Editing content

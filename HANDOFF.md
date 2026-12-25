@@ -11,7 +11,7 @@ Branch: `feature/3d-redesign` (local, NOT pushed, NOT deployed). Reference vibe:
 - P6 QA fixes (italic descender clip, section glow, short-viewport hint), docs refreshed
 
 ## Todo / owner actions
-- Set env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `NEXT_PUBLIC_SITE_URL` (see `.env.example`); until then form falls back to mailto
+- Set env: `GMAIL_USER`, `GMAIL_APP_PASSWORD` (Google App Password), `NEXT_PUBLIC_SITE_URL` (see `.env.example`); until then form falls back to mailto
 - Review in real browser + real GPU (FPS never measured; headless = software WebGL)
 - Check uz/kr copy (404/error texts are machine-written), Safari/Firefox, real phone
 - Decide: push branch / merge to main / deploy (Vercel or VPS) — nothing done yet

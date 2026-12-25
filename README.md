@@ -1,6 +1,6 @@
 # Asadbek Khusanov — Portfolio
 
-Personal portfolio of Asadbek Khusanov, a full-stack developer based in Seoul, South Korea. A single-page site with a WebGL ribbon hero, a 3D tech-stack scene, a scroll-driven projects gallery, timelines and a contact form that delivers to Telegram. Trilingual: English, Uzbek, Korean.
+Personal portfolio of Asadbek Khusanov, a full-stack developer based in Seoul, South Korea. A single-page site with a WebGL ribbon hero, a 3D tech-stack scene, a scroll-driven projects gallery, timelines and a contact form that delivers to Gmail. Trilingual: English, Uzbek, Korean.
 
 Live: [khusanovdev.uz](https://khusanovdev.uz)
 
@@ -30,11 +30,11 @@ Copy `.env.example` to `.env.local`.
 
 | Variable | Purpose |
 |---|---|
-| `TELEGRAM_BOT_TOKEN` | Bot token for contact form delivery (server only) |
-| `TELEGRAM_CHAT_ID` | Chat that receives messages (server only) |
+| `GMAIL_USER` | Gmail address that sends contact form mail (server only) |
+| `GMAIL_APP_PASSWORD` | Google App Password for that account (server only) |
 | `NEXT_PUBLIC_SITE_URL` | Public origin for canonical URL, sitemap, robots, Open Graph. Falls back to `https://khusanovdev.uz` |
 
-Without the Telegram variables the contact form shows an "email me instead" fallback. Never commit `.env*` files.
+Without the Gmail variables the contact form shows an "email me instead" fallback. Never commit `.env*` files.
 
 ## Project structure
 
@@ -46,7 +46,7 @@ src/
 │   ├── opengraph-image.tsx   # generated 1200x630 social card
 │   ├── robots.ts, sitemap.ts
 │   ├── not-found.tsx, error.tsx
-│   └── api/contact/route.ts  # contact form -> Telegram (validated, rate limited)
+│   └── api/contact/route.ts  # contact form -> Gmail SMTP (validated, rate limited)
 ├── components/               # one component per section + 3D scenes (*Scene.tsx)
 ├── contexts/LanguageContext.tsx
 ├── data/                     # content: projects, techStack, career, contact

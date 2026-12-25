@@ -17,7 +17,7 @@ Next.js 14 App Router single-page portfolio. Dark (#05070A) + lime (#C6FF3D) gla
 - New UI string → add the key to all 3 locale files
 - Locale change reloads the page (scenes bake labels into textures) — don't try to hot-swap
 - WebGL: lazy mount (`dynamic ssr:false`), desktop/mobile tier at mount, pause offscreen/hidden tab, error boundary + static fallback, honour reduced motion
-- Contact API: Telegram via `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID`; missing → 503 → mailto fallback; keep rate limit + honeypot
+- Contact API: Gmail SMTP (`src/lib/contactMailer.ts`) via `GMAIL_USER`/`GMAIL_APP_PASSWORD`; missing → 503 → mailto fallback; keep rate limit + honeypot
 - Never read/write `.env*` or `PROJECT_DOC.env`; no push/deploy
 
 ## Check

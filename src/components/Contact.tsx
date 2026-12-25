@@ -124,7 +124,7 @@ function Field({
   };
 
   return (
-    <div>
+    <div className={multiline ? 'flex flex-1 flex-col' : undefined}>
       <div className="mb-2 flex items-baseline justify-between gap-3">
         <label htmlFor={inputId} className="text-[12px] font-medium uppercase tracking-[0.2em] text-ink/70">
           {label}
@@ -132,7 +132,7 @@ function Field({
         {counter && <span className="text-[12px] tabular-nums text-ink/45">{counter}</span>}
       </div>
       {multiline ? (
-        <textarea {...shared} rows={5} className={`${shared.className} resize-none`} />
+        <textarea {...shared} rows={5} className={`${shared.className} flex-1 resize-none`} />
       ) : (
         <input {...shared} type={type} />
       )}
@@ -242,12 +242,7 @@ export default function Contact() {
     `Portfolio message from ${values.name.trim() || 'a visitor'}`,
   )}&body=${encodeURIComponent(values.message.trim())}`;
 
-  const statusMessage =
-    status === 'error'
-      ? t('contact.error_generic')
-      : status === 'rate_limited'
-        ? t('contact.rate_limited')
-        : null;
+  const statusMessage = status === 'rate_limited' ? t('contact.rate_limited') : null;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -381,7 +376,7 @@ export default function Contact() {
               {/* form */}
               <div
                 style={{ '--conic-fill': '#06080C' } as CSSProperties}
-                className="conic-m min-w-0 rounded-[1.5rem] border border-white/10 bg-[#06080C] p-5 text-ink shadow-[0_24px_70px_rgba(5,7,10,0.45)] sm:p-7 md:rounded-[2rem] md:p-8"
+                className="conic-m flex min-w-0 flex-col rounded-[1.5rem] border border-white/10 bg-[#06080C] p-5 text-ink shadow-[0_24px_70px_rgba(5,7,10,0.45)] sm:p-7 md:rounded-[2rem] md:p-8"
               >
                 <div aria-live="polite" role="status">
                   {status === 'success' && (
@@ -412,10 +407,10 @@ export default function Contact() {
                     </div>
                   )}
 
-                  {status === 'unavailable' && (
+                  {(status === 'unavailable' || status === 'error') && (
                     <div className="mb-5 rounded-2xl border border-accent/30 bg-accent/[0.07] p-4">
                       <p className="text-[14px] leading-relaxed text-ink/80">
-                        {t('contact.unavailable_text')}
+                        {t(status === 'error' ? 'contact.error_generic' : 'contact.unavailable_text')}
                       </p>
                       <a
                         href={mailtoHref}
@@ -435,7 +430,7 @@ export default function Contact() {
                 </div>
 
                 {status !== 'success' && (
-                  <form onSubmit={handleSubmit} noValidate className="relative space-y-5">
+                  <form onSubmit={handleSubmit} noValidate className="relative flex flex-1 flex-col gap-5">
                     <h3 className="text-[clamp(1.4rem,2.4vw,1.8rem)] font-semibold tracking-[-0.02em]">
                       {t('contact.form_title')}
                     </h3>
