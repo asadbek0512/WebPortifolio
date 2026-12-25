@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import { AnimatePresence, motion, useInView, useReducedMotion, useScroll } from 'framer-motion';
+import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
 import type { Variants } from 'framer-motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -25,12 +25,15 @@ import {
 } from '@/data/techStack';
 import type { TechCategory } from '@/data/techStack';
 
-const TechScene = dynamic(() => import('@/components/TechScene'), { ssr: false });
+// split out so phones never download the desktop scene (its layout module pulls in three)
+const TechOrbit = dynamic(() => import('@/components/TechOrbit'), {
+  ssr: false,
+  loading: () => <div aria-hidden="true" className="h-[clamp(440px,56vh,580px)] lg:h-[clamp(560px,78vh,820px)]" />,
+});
 const TechSphere = dynamic(() => import('@/components/TechSphere'), { ssr: false });
 
 const DESKTOP_QUERY = '(min-width: 768px)';
 const NEAR_VIEWPORT_MARGIN = '240px 0px 240px 0px';
-const SCROLL_OFFSET: ['start end', 'center center'] = ['start end', 'center center'];
 const CANVAS_FADE_S = 1.2;
 const ICON_SIZE_PX = 20;
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -69,7 +72,6 @@ export default function TechStack() {
   const prefersReducedMotion = useReducedMotion();
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const [webGlFailed, setWebGlFailed] = useState(false);
-  const [sceneReady, setSceneReady] = useState(false);
   const [sceneRequested, setSceneRequested] = useState(false);
   const [filter, setFilter] = useState<SphereFilter>('all');
   const [selectedName, setSelectedName] = useState<string | null>(null);
@@ -79,7 +81,6 @@ export default function TechStack() {
   const [sphereOptedIn, setSphereOptedIn] = useState(false);
 
   const nearViewport = useInView(stageRef, { margin: NEAR_VIEWPORT_MARGIN });
-  const { scrollYProgress } = useScroll({ target: stageRef, offset: SCROLL_OFFSET });
 
   // lazy-mount: the canvas is created the first time the stage gets close to the viewport
   useEffect(() => {
@@ -90,8 +91,6 @@ export default function TechStack() {
     setWebGlFailed(true);
     reportWebGlFailure();
   }, []);
-  const handleReady = useCallback(() => setSceneReady(true), []);
-  const getScrollProgress = useCallback(() => scrollYProgress.get(), [scrollYProgress]);
 
   let mode: StageMode = 'pending';
   if (isDesktop !== null && prefersReducedMotion !== null) {
@@ -163,51 +162,12 @@ export default function TechStack() {
           {mode === 'pending' && <div aria-hidden="true" className="min-h-[24rem]" />}
 
           {mode === 'scene' && (
-            <motion.div
-              initial={{ opacity: 0, y: STAGE_RISE_PX }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-80px' }}
-              transition={{ duration: REVEAL_DURATION_S, ease: EASE_OUT_EXPO }}
-              className="glass-strong relative h-[460px] overflow-hidden rounded-[2rem] lg:h-[580px]"
-            >
-              <div
-                aria-hidden="true"
-                className="absolute inset-0"
-                style={{
-                  background:
-                    'radial-gradient(55% 55% at 50% 55%, rgba(198,255,61,0.10), transparent 72%),' +
-                    'radial-gradient(60% 40% at 50% 110%, rgba(45,224,196,0.10), transparent 70%)',
-                }}
-              />
-              {sceneRequested && (
-                <motion.div
-                  className="absolute inset-0"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: sceneReady ? 1 : 0 }}
-                  transition={{ duration: CANVAS_FADE_S, ease: 'easeOut' }}
-                >
-                  <TechScene
-                    active={nearViewport}
-                    getScrollProgress={getScrollProgress}
-                    categoryLabels={categoryLabels}
-                    onUnavailable={handleUnavailable}
-                    onReady={handleReady}
-                  />
-                </motion.div>
-              )}
-              <p className="pointer-events-none absolute bottom-5 left-6 flex items-center gap-2 text-[11px] uppercase tracking-[0.24em] text-ink/45">
-                <span className="h-1 w-6 rounded-full bg-accent/70" />
-                {t('techstack.hint')}
-              </p>
-              {/* the canvas is decorative; screen readers get the real list */}
-              <ul className="sr-only">
-                {TECH_CATEGORIES.flatMap((category) =>
-                  TECH_STACK[category].map((name) => (
-                    <li key={`${category}:${name}`}>{`${categoryLabels[category]}: ${name}`}</li>
-                  )),
-                )}
-              </ul>
-            </motion.div>
+            <TechOrbit
+              active={nearViewport}
+              sceneRequested={sceneRequested}
+              categoryLabels={categoryLabels}
+              onUnavailable={handleUnavailable}
+            />
           )}
 
           {mode === 'sphere' && (

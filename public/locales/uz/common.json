@@ -53,12 +53,15 @@
     "eyebrow": "Ko'nikmalar",
     "headline_pre": "Har bir loyiha ortidagi",
     "headline_accent": "texnologiyalar.",
-    "hint": "Blok ustiga olib boring",
+    "hint": "Aylantirish uchun suring · logotip ustiga olib boring",
     "filter_all": "Hammasi",
     "filter_label": "Texnologiyalarni kategoriya bo'yicha saralash",
     "sphere_hint": "Aylantiring · ikonani bosing",
     "clear": "Tanlovni bekor qilish",
-    "interactive_3d": "Interaktiv 3D"
+    "interactive_3d": "Interaktiv 3D",
+    "orbit_used_in": "Ishlatilgan loyihalar",
+    "orbit_release": "Bo'sh joyni bosing yoki Esc tugmasini bosing",
+    "orbit_label": "Interaktiv texnologiyalar orbitasi"
   },
   "projects": {
     "title": "Tanlangan ishlar",

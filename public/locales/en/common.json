@@ -53,12 +53,15 @@
     "eyebrow": "Skills",
     "headline_pre": "The stack behind",
     "headline_accent": "every build.",
-    "hint": "Hover a block to explore",
+    "hint": "Drag to spin · hover a logo to explore",
     "filter_all": "All",
     "filter_label": "Filter technologies by category",
     "sphere_hint": "Swipe to spin · tap an icon",
     "clear": "Clear selection",
-    "interactive_3d": "Interactive 3D"
+    "interactive_3d": "Interactive 3D",
+    "orbit_used_in": "Used in",
+    "orbit_release": "Click empty space or press Esc to release",
+    "orbit_label": "Interactive technology orbit"
   },
   "projects": {
     "title": "Selected Works",

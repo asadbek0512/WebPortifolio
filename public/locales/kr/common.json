@@ -53,12 +53,15 @@
     "eyebrow": "기술",
     "headline_pre": "모든 프로젝트를 움직이는",
     "headline_accent": "기술 스택.",
-    "hint": "블록 위에 마우스를 올려보세요",
+    "hint": "드래그해서 회전 · 로고 위에 마우스를 올려보세요",
     "filter_all": "전체",
     "filter_label": "카테고리별 기술 필터",
     "sphere_hint": "밀어서 회전 · 아이콘을 탭하세요",
     "clear": "선택 해제",
-    "interactive_3d": "인터랙티브 3D"
+    "interactive_3d": "인터랙티브 3D",
+    "orbit_used_in": "사용된 프로젝트",
+    "orbit_release": "빈 곳을 클릭하거나 Esc 키를 눌러 해제",
+    "orbit_label": "인터랙티브 기술 궤도"
   },
   "projects": {
     "title": "선정된 작품",
