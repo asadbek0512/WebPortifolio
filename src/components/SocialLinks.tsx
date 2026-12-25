@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import type { CSSProperties } from 'react';
+import { Children, useEffect, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import SocialIcon from '@/components/SocialIcons';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { SOCIAL_LINKS } from '@/data/contact';
@@ -58,16 +58,31 @@ interface SocialRowProps {
   /** Per-item classes / inline style so the host can stagger an intro animation. */
   itemClassName?: string;
   itemStyle?: (index: number) => CSSProperties;
+  /** Extra buttons rendered after the socials (behind a thin divider), same row, same item animation. */
+  extra?: ReactNode;
 }
 
-/** Row of 4 round brand buttons (touch-sized). */
-export function SocialRow({ className = '', itemClassName = '', itemStyle }: SocialRowProps) {
+/** Row of round brand buttons (touch-sized), optionally followed by extra action buttons. */
+export function SocialRow({ className = '', itemClassName = '', itemStyle, extra }: SocialRowProps) {
   const { t } = useLanguage();
+  const extraItems = Children.toArray(extra);
   return (
-    <ul aria-label={t('social.label')} className={`flex items-center justify-center gap-3 ${className}`}>
+    <ul aria-label={t('social.label')} className={`flex items-center justify-center gap-2.5 sm:gap-3 ${className}`}>
       {SOCIAL_LINKS.map((link, index) => (
         <li key={link.id} className={itemClassName} style={itemStyle?.(index)}>
-          <SocialButton link={link} className="h-12 w-12" iconClassName="h-[22px] w-[22px]" />
+          <SocialButton link={link} className="h-11 w-11 min-[390px]:h-12 min-[390px]:w-12" iconClassName="h-[22px] w-[22px]" />
+        </li>
+      ))}
+      {extraItems.length > 0 && (
+        <li
+          aria-hidden="true"
+          className={`h-6 w-px shrink-0 bg-white/15 ${itemClassName}`}
+          style={itemStyle?.(SOCIAL_LINKS.length)}
+        />
+      )}
+      {extraItems.map((node, offset) => (
+        <li key={`extra-${offset}`} className={itemClassName} style={itemStyle?.(SOCIAL_LINKS.length + 1 + offset)}>
+          {node}
         </li>
       ))}
     </ul>

@@ -22,7 +22,6 @@ const RibbonScene = dynamic(() => import('@/components/RibbonScene'), { ssr: fal
 
 const INTRO_DELAY_S = 0.35;
 const STAGGER_S = 0.13;
-const DOWNLOAD_INTRO_STEP = 5.5;
 const SOCIAL_INTRO_STEP = 6;
 const SOCIAL_STEP_FRACTION = 0.4;
 const SCROLL_FADE_END = 0.7;
@@ -40,10 +39,40 @@ const PRESS_SPRING = { type: 'spring', stiffness: 520, damping: 22, mass: 0.7 } 
 const PRESS_SCALE = 0.93;
 const HOVER_LIFT_PX = -2;
 
+type DownloadIcon = 'resume' | 'portfolio';
+
 const DOWNLOADS = [
-  { href: '/files/resume.pdf', labelKey: 'hero.view_resume' },
-  { href: '/files/portfolio.pdf', labelKey: 'hero.view_portfolio' },
-] as const;
+  { href: '/files/resume.pdf', labelKey: 'hero.view_resume', icon: 'resume' },
+  { href: '/files/portfolio.pdf', labelKey: 'hero.view_portfolio', icon: 'portfolio' },
+] as const satisfies ReadonlyArray<{ href: string; labelKey: string; icon: DownloadIcon }>;
+
+/** Stroke icons (24px grid): file-text for the resume, briefcase for the portfolio. */
+function DownloadGlyph({ icon }: { icon: DownloadIcon }) {
+  return (
+    <svg
+      className="h-[22px] w-[22px] shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      {icon === 'resume' ? (
+        <>
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
+        </>
+      ) : (
+        <>
+          <rect x="2" y="7" width="20" height="14" rx="2" />
+          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 /** CSS-driven intro (see `hero-rise` / `hero-line` keyframes): visible without waiting for hydration. */
 function introDelay(index: number): { animationDelay: string } {
@@ -269,30 +298,25 @@ export default function Hero() {
             </motion.a>
           </div>
 
-          <div
-            style={introDelay(DOWNLOAD_INTRO_STEP)}
-            className="animate-hero-rise mt-4 flex w-full items-stretch justify-center gap-2.5 sm:w-auto sm:items-center [@media(max-height:520px)]:hidden"
-          >
-            {DOWNLOADS.map(({ href, labelKey }) => (
+          <SocialRow
+            className="mt-6 [@media(max-height:520px)]:hidden md:mt-7"
+            itemClassName="animate-hero-rise"
+            itemStyle={(index) => introDelay(SOCIAL_INTRO_STEP + index * SOCIAL_STEP_FRACTION)}
+            extra={DOWNLOADS.map(({ href, labelKey, icon }) => (
               <a
                 key={href}
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="glass press inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium text-ink/85 transition-colors duration-300 hover:border-accent/50 hover:text-accent sm:flex-none sm:px-5"
+                aria-label={t(labelKey)}
+                title={t(labelKey)}
+                onClick={() => haptic()}
+                className="glass press flex h-11 w-11 min-[390px]:h-12 min-[390px]:w-12 shrink-0 items-center justify-center rounded-full text-accent transition-[transform,box-shadow,border-color,background-color] duration-300 hover:-translate-y-1 hover:border-accent hover:bg-white/[0.08] hover:shadow-accent-glow active:translate-y-0 active:scale-90 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:w-auto sm:gap-2 sm:px-5"
               >
-                <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 17L17 7M9 7h8v8" />
-                </svg>
-                {t(labelKey)}
+                <DownloadGlyph icon={icon} />
+                <span className="hidden text-[13px] font-medium text-ink/85 sm:inline">{t(labelKey)}</span>
               </a>
             ))}
-          </div>
-
-          <SocialRow
-            className="mt-6 [@media(max-height:520px)]:hidden md:mt-7"
-            itemClassName="animate-hero-rise"
-            itemStyle={(index) => introDelay(SOCIAL_INTRO_STEP + index * SOCIAL_STEP_FRACTION)}
           />
         </div>
       </motion.div>

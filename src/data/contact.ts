@@ -22,7 +22,7 @@ export const CONTACT_EMAIL = 'khusanovasadbek777@gmail.com';
  * While this is an empty string the Instagram button is hidden everywhere (Hero, dock, Contact,
  * Footer, mobile menu). Setting this single constant makes it appear in all of them.
  */
-export const INSTAGRAM_URL = '';
+export const INSTAGRAM_URL = 'https://www.instagram.com/khusanov_asadbek2000';
 
 const INSTAGRAM_BRAND = '#E4405F';
 const INSTAGRAM_GRADIENT = 'linear-gradient(45deg, #F9CE34 0%, #EE2A7B 55%, #6228D7 100%)';
